@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Customer Manager{% endblock %}
+
+{% block content %}
+<div class="container mx-auto p-4">
+    <h1 class="text-3xl font-bold mb-6 text-center text-blue-400">
+        <i class="fas fa-users mr-2"></i>Customer Database Manager
+    </h1>
+
+    <!-- Stats Bar -->
+    <div id="statsBar" class="mb-6 p-4 bg-gray-800 rounded grid grid-cols-1 md:grid-cols-4 gap-4">
+        <!-- Stats will load here -->
+    </div>
+
+    <!-- Search and Actions -->
+    <div class="mb-6 flex flex-col md:flex-row gap-4">
+        <div class="flex-1">
+            <input type="text" id="searchInput" placeholder="Search customers..."
+                class="w-full p-3 rounded bg-gray-800 border border-gray-700 text-white">
+        </div>
+        <div class="flex gap-2">
+            <button onclick="searchCustomers()" class="px-4 py-3 bg-purple-600 rounded hover:bg-purple-700 text-white">
+                <i class="fas fa-search"></i> Search
+            </button>
+            <button onclick="window.location.href='/import-customers'"
+                class="px-4 py-3 bg-green-600 rounded hover:bg-green-700 text-white">
+                <i class="fas fa-file-import"></i> Import
+            </button>
+            <button onclick="exportCustomers()" class="px-4 py-3 bg-blue-600 rounded hover:bg-blue-700 text-white">
+                <i class="fas fa-file-export"></i> Export
+            </button>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="mb-4 flex gap-2">
+        <select id="categoryFilter" class="p-2 rounded bg-gray-800 text-white">
+            <option value="">All Categories</option>
+        </select>
+        <button onclick="applyFilters()" class="px-4 py-2 bg-gray-700 rounded text-white">Apply Filters</button>
+        <button onclick="clearFilters()" class="px-4 py-2 bg-gray-600 rounded text-white">Clear</button>
+    </div>
+
+    <!-- Customers Table -->
+    <div class="overflow-x-auto">
+        <table class="w-full bg-gray-800 rounded">
+            <thead>
+                <tr class="bg-gray-700">
+                    <th class="p-3 text-left">Customer ID</th>
+                    <th class="p-3 text-left">Name</th>
+                    <th class="p-3 text-left">Phone</th>
+                    <th class="p-3 text-left">Category</th>
+                    <th class="p-3 text-left">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="customersTable">
+                <!-- Customers will load here -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="mt-6 flex justify-between items-center">
+        <div id="pageInfo" class="text-gray-400">Page 1 of 1</div>
+        <div class="flex gap-2">
+            <button onclick="prevPage()" class="px-4 py-2 bg-gray-700 rounded text-white">
+                <i class="fas fa-arrow-left"></i> Previous
+            </button>
+            <button onclick="nextPage()" class="px-4 py-2 bg-gray-700 rounded text-white">
+                Next <i class="fas fa-arrow-right"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentPage = 1;
+    const limit = 20;
+    let currentCategory = '';
+
+    document.addEventListener('DOMContentLoaded', function () {
+        loadStats();
+        loadCustomers();
+        loadCategories();
+    });
+
+    function loadStats() {
+        fetch('/api/customers/stats')
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    const stats = data;
+                    document.getElementById('statsBar').innerHTML = `
+                        <div class="text-center p-3 bg-blue-900 rounded">
+                            <div class="text-2xl font-bold">${stats.total}</div>
+                            <div class="text-sm">Total Customers</div>
+                        </div>
+                    `;
+                }
+            });
+    }
+
+    function loadCategories() {
+        fetch('/api/customers/stats')
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    const select = document.getElementById('categoryFilter');
+                    data.categories.forEach(cat => {
+                        const option = document.createElement('option');
+                        option.value = cat._id;
+                        option.textContent = `${cat._id} (${cat.count})`;
+                        select.appendChild(option);
+                    });
+                }
+            });
+    }
+
+    function loadCustomers() {
+        let url = `/api/customers?page=${currentPage}&limit=${limit}`;
+        if (currentCategory) {
+            url += `&category=${currentCategory}`;
+        }
+
+        fetch(url)
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    displayCustomers(data.customers);
+                    updatePagination(data.total_pages, data.total);
+                }
+            });
+    }
+
+    function displayCustomers(customers) {
+        const table = document.getElementById('customersTable');
+        if (customers.length === 0) {
+            table.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-gray-400">No customers found</td></tr>';
+            return;
+        }
+
+        let html = '';
+        customers.forEach(customer => {
+            html += `
+            <tr class="border-b border-gray-700 hover:bg-gray-750">
+                <td class="p-3 font-mono text-xs text-gray-400">${customer.customer_id.substring(0, 8)}...</td>
+                <td class="p-3 font-medium">${customer.name}</td>
+                <td class="p-3 font-mono">${customer.phone}</td>
+                <td class="p-3"><span class="px-2 py-1 bg-gray-700 rounded text-xs">${customer.category}</span></td>
+                <td class="p-3">
+                    <button onclick="deleteCustomer('${customer.customer_id}')" class="text-red-400 hover:text-red-300">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            </tr>`;
+        });
+        table.innerHTML = html;
+    }
+
+    function updatePagination(totalPages, total) {
+        document.getElementById('pageInfo').textContent = `Page ${currentPage} of ${totalPages} (${total} total)`;
+    }
+
+    function nextPage() { currentPage++; loadCustomers(); }
+    function prevPage() { if (currentPage > 1) { currentPage--; loadCustomers(); } }
+    function applyFilters() { currentCategory = document.getElementById('categoryFilter').value; currentPage = 1; loadCustomers(); }
+    function clearFilters() { document.getElementById('categoryFilter').value = ''; document.getElementById('searchInput').value = ''; currentCategory = ''; currentPage = 1; loadCustomers(); }
+</script>
+{% endblock %}

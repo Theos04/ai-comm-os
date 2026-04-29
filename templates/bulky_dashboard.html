@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bulky Bot — Advanced Dashboard</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Font Awesome -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+  <!-- Google Fonts: Teko -->
+  <link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- GSAP CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600;700&display=swap');
+    * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    :root {
+      --primary: #5b21b6; --primary-light: #7c3aed; --accent: #06b6d4;
+      --success: #10b981; --warning: #f59e0b; --danger: #ef4444;
+      --dark-bg: #0f172a; --darker-bg: #020617; --card-bg: rgba(255,255,255,0.04);
+      --card-shadow: 0 20px 60px rgba(0,0,0,0.3); --glow: 0 0 30px rgba(123, 58, 237, 0.2);
+    }
+    body { 
+      background: linear-gradient(135deg, var(--dark-bg) 0%, var(--darker-bg) 100%); 
+      color: #fff; overflow-x: hidden; position: relative; 
+      font-family: 'Inter', sans-serif;
+    }
+    body::before { 
+      content: ''; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+      background: radial-gradient(circle at 20% 50%, rgba(123, 58, 237, 0.1) 0%, transparent 50%), 
+                  radial-gradient(circle at 80% 80%, rgba(6, 182, 212, 0.08) 0%, transparent 50%); 
+      pointer-events: none; z-index: 0; 
+    }
+
+    /* Glassmorphism Card */
+    .glass-card { 
+      background: var(--card-bg); backdrop-filter: blur(20px); 
+      border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; 
+      box-shadow: var(--card-shadow); transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); 
+      position: relative; overflow: hidden; 
+    }
+    .glass-card::before { 
+      content: ''; position: absolute; top: -50%; right: -50%; width: 200%; height: 200%; 
+      background: radial-gradient(circle, rgba(123, 58, 237, 0.15) 0%, transparent 70%); 
+      opacity: 0; transition: opacity 0.4s ease; 
+    }
+    .glass-card:hover { 
+      border-color: rgba(123, 58, 237, 0.4); 
+      box-shadow: var(--glow), var(--card-shadow); 
+      transform: translateY(-4px); 
+    }
+    .glass-card:hover::before { opacity: 1; }
+
+    .gradient-text { 
+      background: linear-gradient(135deg, #7c3aed, #06b6d4); 
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; 
+    }
+
+    /* Status Dot */
+    .status-dot { 
+      width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 8px; 
+      animation: pulse-dot 2s ease-in-out infinite; box-shadow: 0 0 15px currentColor; 
+    }
+    .status-running { background-color: #10b981; color: #10b981; }
+    .status-stopped { background-color: #ef4444; color: #ef4444; }
+    .status-paused { background-color: #f59e0b; color: #f59e0b; }
+    @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    /* Fullscreen Nav (Teko) */
+    .fullPageMenu {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: #111; display: flex; justify-content: center; align-items: center;
+      transition: top 0.6s ease-in-out; z-index: 9999; overflow-y: auto;
+    }
+    .fullPageMenu:not(.active) { top: -100%; }
+    .fullPageMenu .nav ul { list-style: none; padding: 0; }
+    .fullPageMenu .nav li { margin: 12px 0; position: relative; overflow: hidden; display: table; }
+    .fullPageMenu .nav li::before {
+      content: ''; position: absolute; inset: 0; background: #ff0047;
+      transform: scaleY(0); transform-origin: bottom; transition: transform 0.5s ease-in-out;
+    }
+    .fullPageMenu .nav li:hover::before { transform: scaleY(1); transform-origin: top; }
+    .fullPageMenu .nav a {
+      position: relative; color: #fff; text-decoration: none;
+      font-family: 'Teko', sans-serif; font-size: 4.5em; font-weight: 700;
+      text-transform: uppercase; line-height: 1; display: inline-block;
+      transition: transform 0.5s ease-in-out; padding: 0 30px;
+    }
+    .fullPageMenu .nav a::before { content: attr(data-text); position: absolute; bottom: -100%; left: 0; color: #fff; }
+    .fullPageMenu .nav li:hover a { transform: translateY(-100%); }
+    .menuicon {
+      position: fixed; top: 20px; right: 20px; width: 60px; height: 60px;
+      background: #fff url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"><path stroke="%23000" stroke-width="3" stroke-linecap="round" d="M4 7h22M4 15h22M4 23h22"/></svg>') center/40px no-repeat;
+      cursor: pointer; border-radius: 50%; box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      z-index: 10000; transition: all 0.3s;
+    }
+    .menuicon.active {
+      background: #fff url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"><path stroke="%23000" stroke-width="3" stroke-linecap="round" d="M6 6l18 18M6 24l18-18"/></svg>') center/40px no-repeat;
+    }
+    @media (max-width: 991px) { .fullPageMenu .nav a { font-size: 3em; } }
+
+    /* KPI Cards */
+    .kpi-grid-compact { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 24px; }
+    .kpi-card-compact {
+      background: rgba(255,255,255,0.06); backdrop-filter: blur(10px); border-radius: 16px;
+      padding: 20px; box-shadow: 0 4px 16px rgba(0,0,0,0.15); transition: all 0.3s ease;
+      position: relative; overflow: hidden;
+    }
+    .kpi-card-compact::before {
+      content: ''; position: absolute; top: 0; right: 0; width: 80px; height: 80px;
+      background: linear-gradient(135deg, rgba(102,126,234,0.15), rgba(118,75,162,0.15));
+      border-radius: 0 16px 0 80%;
+    }
+    .kpi-card-compact:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
+    .kpi-header-compact { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .kpi-icon-compact {
+      width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center;
+      justify-content: center; font-size: 1.2rem; background: linear-gradient(135deg, #667eea, #764ba2); color: white;
+    }
+    .kpi-title-compact { font-size: 0.8rem; font-weight: 500; color: #94a3b8; }
+    .kpi-value-compact { font-size: 1.8rem; font-weight: 800; color: #fff; line-height: 1; }
+
+    /* Progress Bar */
+    .progress-bar { height: 6px; background: rgba(255,255,255,0.08); border-radius: 10px; overflow: hidden; position: relative; }
+    .progress-fill { 
+      height: 100%; background: linear-gradient(90deg, #7c3aed, #06b6d4); 
+      border-radius: 10px; transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1); 
+      box-shadow: 0 0 20px rgba(123, 58, 237, 0.6); position: relative; overflow: hidden; 
+    }
+    .progress-fill::after { 
+      content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent); 
+      animation: shimmer 3s infinite; 
+    }
+    @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+
+    /* Buttons */
+    .btn { 
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); position: relative; overflow: hidden; 
+      border-radius: 12px; font-weight: 600;
+    }
+    .btn::before { 
+      content: ''; position: absolute; top: 50%; left: 50%; width: 0; height: 0; 
+      background: rgba(255,255,255,0.1); border-radius: 50%; 
+      transform: translate(-50%, -50%); transition: width 0.6s, height 0.6s; 
+    }
+    .btn:active::before { width: 300px; height: 300px; }
+    .btn-primary { background: linear-gradient(135deg, #7c3aed, #5b21b6); border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 8px 20px rgba(123, 58, 237, 0.3); }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(123, 58, 237, 0.5); }
+    .btn-success { background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 8px 20px rgba(16, 185, 129, 0.2); }
+    .btn-success:hover { box-shadow: 0 12px 30px rgba(16, 185, 129, 0.4); }
+    .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); box-shadow: 0 8px 20px rgba(239, 68, 68, 0.2); }
+    .btn-danger:hover { box-shadow: 0 12px 30px rgba(239, 68, 68, 0.4); }
+
+    @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-in { animation: slideIn 0.5s ease forwards; }
+
+    /* Toast */
+    #toast { 
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(2, 6, 23, 0.95)); 
+      border: 1px solid rgba(123, 58, 237, 0.3); backdrop-filter: blur(20px); 
+      box-shadow: 0 20px 60px rgba(123, 58, 237, 0.2); border-radius: 12px; 
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- FULL SCREEN NAV -->
+  <div class="fullPageMenu" id="fullNav">
+    <div class="nav">
+      <ul>
+        <li><a href="/" data-text="Home">Home</a></li>
+        <li><a href="/choose" data-text="Choose">Choose</a></li>
+        <li><a href="/bulky-dashboard" data-text="Bulk Bot" class="active">Bulk Bot</a></li>
+        <li><a href="/aibot-dashboard" data-text="AI Bot">AI Bot</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- HAMBURGER -->
+  <span class="menuicon" id="menuToggle"></span>
+
+  <!-- MAIN CONTAINER -->
+  <div class="container mx-auto p-6 max-w-8xl relative z-10">
+    <header class="flex items-center justify-between mb-8">
+      <div class="flex items-center space-x-4">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-500 to-cyan-500 flex items-center justify-center shadow-lg">
+          <i class="fas fa-robot text-xl text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-4xl font-black gradient-text">Bulky Bot</h1>
+          <p class="text-sm text-gray-400">Realtime WhatsApp Bulk Messenger</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-6">
+        <div class="text-right">
+          <div id="clockSmall" class="text-lg font-semibold">--:--:--</div>
+          <div class="text-xs text-gray-500">Asia/Kolkata</div>
+        </div>
+        <button id="openSettings" class="btn btn-primary px-6 py-3 rounded-lg font-semibold">
+          <i class="fas fa-cog mr-2"></i> Settings
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN GRID -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+      <!-- CAMPAIGN STATUS -->
+      <div class="lg:col-span-2 glass-card p-6">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-2xl font-bold">Campaign Status</h2>
+          <div class="flex items-center gap-2">
+            <span id="bigStatusDot" class="status-dot status-stopped"></span>
+            <span id="bigStatusText" class="font-semibold text-lg">Stopped</span>
+          </div>
+        </div>
+
+        <!-- Progress -->
+        <div class="mb-6">
+          <div class="progress-bar">
+            <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between mt-2 text-sm">
+            <span><span id="progressCounter">0</span> / <span id="progressTotal">0</span></span>
+            <span id="progressPercent">0%</span>
+          </div>
+        </div>
+
+        <!-- Big Stats -->
+        <div class="grid grid-cols-3 gap-4 mb-6">
+          <div class="text-center">
+            <p class="text-xs text-gray-400 uppercase tracking-wider">Total Sent</p>
+            <p class="text-3xl font-bold mt-2 counter" data-target="0" id="totalSentBig">0</p>
+          </div>
+          <div class="text-center">
+            <p class="text-xs text-gray-400 uppercase tracking-wider">Current Index</p>
+            <p class="text-3xl font-bold mt-2 counter" data-target="0" id="metricIndex">0</p>
+          </div>
+          <div class="text-center">
+            <p class="text-xs text-gray-400 uppercase tracking-wider">Errors</p>
+            <p class="text-3xl font-bold mt-2 counter" data-target="0" id="metricErrors">0</p>
+          </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="kpi-grid-compact">
+          <div class="kpi-card-compact">
+            <div class="kpi-header-compact">
+              <div class="kpi-icon-compact"><i class="fa fa-paper-plane"></i></div>
+              <span class="kpi-title-compact">Total Sent</span>
+            </div>
+            <div class="kpi-value-compact counter" data-target="0" id="kpiTotalSent">0</div>
+          </div>
+          <div class="kpi-card-compact">
+            <div class="kpi-header-compact">
+              <div class="kpi-icon-compact" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                <i class="fa fa-list"></i>
+              </div>
+              <span class="kpi-title-compact">Current Index</span>
+            </div>
+            <div class="kpi-value-compact counter" data-target="0" id="kpiCurrentIndex">0</div>
+          </div>
+          <div class="kpi-card-compact">
+            <div class="kpi-header-compact">
+              <div class="kpi-icon-compact" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+                <i class="fa fa-comments"></i>
+              </div>
+              <span class="kpi-title-compact">Unread Chats</span>
+            </div>
+            <div class="kpi-value-compact counter" data-target="0" id="kpiUnreadChats">0</div>
+          </div>
+          <div class="kpi-card-compact">
+            <div class="kpi-header-compact">
+              <div class="kpi-icon-compact" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                <i class="fa fa-envelope"></i>
+              </div>
+              <span class="kpi-title-compact">Unread Messages</span>
+            </div>
+            <div class="kpi-value-compact counter" data-target="0" id="kpiUnreadMsgs">0</div>
+          </div>
+        </div>
+
+        <!-- Control Buttons -->
+        <div class="grid grid-cols-2 gap-3 mt-6">
+          <button id="startBtn" class="btn btn-success text-white px-4 py-3 rounded-lg font-semibold">
+            <i class="fas fa-play mr-2"></i> Start
+          </button>
+          <button id="pauseBtn" class="btn bg-gradient-to-r from-yellow-500 to-orange-500 text-white px-4 py-3 rounded-lg font-semibold" disabled>
+            <i class="fas fa-pause mr-2"></i> Pause
+          </button>
+          <button id="stopBtn" class="btn btn-danger text-white px-4 py-3 rounded-lg font-semibold" disabled>
+            <i class="fas fa-stop mr-2"></i> Stop
+          </button>
+          <button id="resetBtn" class="btn bg-white/10 hover:bg-white/20 text-white px-4 py-3 rounded-lg font-semibold">
+            <i class="fas fa-sync mr-2"></i> Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Activity -->
+      <div class="glass-card p-6">
+        <h2 class="text-2xl font-bold mb-6">Live Activity</h2>
+        <div id="liveSteps" class="space-y-3 max-h-96 overflow-y-auto"></div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="text-center text-xs text-gray-500 py-8 border-t border-white/5">
+      <p>Bulky Bot • Real-time WhatsApp Automation • <span id="footerPort">5000</span></p>
+    </footer>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed right-6 bottom-6 px-6 py-4 rounded-lg opacity-0 pointer-events-none z-50 transition-all duration-300">
+    <div id="toastMsg" class="font-semibold">Hello</div>
+  </div>
+
+  <script>
+    const $ = s => document.querySelector(s);
+    const menuToggle = $('#menuToggle');
+    const fullNav = $('#fullNav');
+    const bigStatusDot = $('#bigStatusDot');
+    const bigStatusText = $('#bigStatusText');
+    const progressFill = $('#progressFill');
+    const progressPercent = $('#progressPercent');
+    const progressCounter = $('#progressCounter');
+    const progressTotal = $('#progressTotal');
+    const liveSteps = $('#liveSteps');
+    const startBtn = $('#startBtn');
+    const pauseBtn = $('#pauseBtn');
+    const stopBtn = $('#stopBtn');
+    const resetBtn = $('#resetBtn');
+
+    let botState = { running: false, paused: false };
+    let previousStats = {};
+
+    // === GSAP Counter Animation ===
+    function animateCounter(element, target) {
+      const start = parseInt(element.dataset.current || '0');
+      const end = parseInt(target);
+      if (start === end) return;
+
+      gsap.to({ val: start }, {
+        val: end,
+        duration: 1.2,
+        ease: "power2.out",
+        onUpdate: function() {
+          element.textContent = Math.floor(this.targets()[0].val).toLocaleString();
+        },
+        onComplete: () => element.dataset.current = end
+      });
+    }
+
+    // === NAV TOGGLE ===
+    menuToggle.addEventListener('click', () => {
+      fullNav.classList.toggle('active');
+      menuToggle.classList.toggle('active');
+    });
+
+    // === LIVE ACTIVITY ===
+    function addLiveStep(text, type = 'info') {
+      const step = document.createElement('div');
+      const icons = { info: 'Info', success: 'Success', warning: 'Warning', error: 'Error' };
+      const borderColors = { info: 'border-blue-400', success: 'border-green-400', warning: 'border-yellow-400', error: 'border-red-400' };
+      const bgColors = { info: 'bg-blue-500/10', success: 'bg-green-500/10', warning: 'bg-yellow-500/10', error: 'bg-red-500/10' };
+
+      step.className = `p-4 ${bgColors[type]} rounded-lg border-l-4 ${borderColors[type]} text-sm animate-in`;
+      step.innerHTML = `
+        <div class="flex items-start gap-3">
+          <span class="text-lg">${icons[type]}</span>
+          <div class="flex-1">
+            <p>${text}</p>
+            <p class="text-xs text-gray-500 mt-1">${new Date().toLocaleTimeString()}</p>
+          </div>
+        </div>`;
+      liveSteps.prepend(step);
+      if (liveSteps.children.length > 20) liveSteps.removeChild(liveSteps.lastChild);
+      liveSteps.scrollTop = 0;
+    }
+
+    // === TOAST ===
+    function toast(msg, type = 'info') {
+      const toastEl = $('#toast');
+      const msgEl = $('#toastMsg');
+      const colors = {
+        success: 'from-green-600 to-emerald-700 border-green-500',
+        error: 'from-red-600 to-rose-700 border-red-500',
+        info: 'from-blue-600 to-cyan-700 border-blue-500'
+      };
+      toastEl.className = `fixed right-6 bottom-6 px-6 py-4 rounded-lg opacity-100 pointer-events-auto z-50 transition-all duration-300 bg-gradient-to-r ${colors[type]} border text-white shadow-xl`;
+      msgEl.textContent = msg;
+      setTimeout(() => toastEl.className = toastEl.className.replace('opacity-100', 'opacity-0'), 3000);
+    }
+
+    // === FETCH STATS ===
+    async function fetchStats() {
+      try {
+        const res = await fetch('/api/bulky/status');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const stats = await res.json();
+
+        botState.running = stats.running;
+        botState.paused = stats.paused;
+
+        // Animate counters only if value changed
+        const counters = [
+          { el: '#totalSentBig', val: stats.total_sent || 0 },
+          { el: '#metricIndex', val: stats.current_index || 0 },
+          { el: '#metricErrors', val: 0 },
+          { el: '#kpiTotalSent', val: stats.total_sent || 0 },
+          { el: '#kpiCurrentIndex', val: stats.current_index || 0 },
+          { el: '#kpiUnreadChats', val: 0 },
+          { el: '#kpiUnreadMsgs', val: 0 }
+        ];
+
+        counters.forEach(c => {
+          const el = $(c.el);
+          if (el && (el.dataset.current !== String(c.val))) {
+            animateCounter(el, c.val);
+          }
+        });
+
+        // Progress
+        const total = parseInt(stats.total || 0) || 1;
+        const sent = stats.current_index || 0;
+        const percent = total > 0 ? (sent / total) * 100 : 0;
+        gsap.to(progressFill, { width: percent + '%', duration: 1, ease: "power2.out" });
+        progressPercent.textContent = percent.toFixed(1) + '%';
+        progressCounter.textContent = sent.toLocaleString();
+        progressTotal.textContent = total.toLocaleString();
+
+        // Status
+        const statusClass = stats.running 
+          ? (stats.paused ? 'status-paused' : 'status-running') 
+          : 'status-stopped';
+        bigStatusDot.className = `status-dot ${statusClass}`;
+        bigStatusText.textContent = stats.running 
+          ? (stats.paused ? 'Paused' : 'Running') 
+          : 'Stopped';
+
+        // Buttons
+        startBtn.disabled = stats.running;
+        stopBtn.disabled = !stats.running;
+        pauseBtn.disabled = !stats.running;
+        pauseBtn.innerHTML = stats.paused 
+          ? '<i class="fas fa-play mr-2"></i> Resume' 
+          : '<i class="fas fa-pause mr-2"></i> Pause';
+
+      } catch (err) {
+        console.error('Stats fetch error:', err);
+        addLiveStep('Failed to connect to bot', 'error');
+      }
+    }
+
+    // === CONTROL ACTIONS ===
+    async function control(action) {
+      const actions = {
+        start: '/api/bulky/start',
+        pause: '/api/bulky/pause',
+        resume: '/api/bulky/resume',
+        stop: '/api/bulky/stop',
+        reset: '/api/bulky/reset'
+      };
+
+      if (['stop', 'reset'].includes(action) && !confirm(`${action.toUpperCase()} the bot?`)) return;
+
+      try {
+        const res = await fetch(actions[action], { method: 'POST' });
+        const data = await res.json();
+        toast(data.message || `${action} successful`, 'success');
+        addLiveStep(`${action} command sent`, 'success');
+      } catch (err) {
+        toast('Action failed', 'error');
+        addLiveStep(`Failed to ${action}`, 'error');
+      }
+      setTimeout(fetchStats, 800);
+    }
+
+    startBtn.onclick = () => control('start');
+    pauseBtn.onclick = () => control(botState.paused ? 'resume' : 'pause');
+    stopBtn.onclick = () => control('stop');
+    resetBtn.onclick = () => control('reset');
+
+    // === CLOCK ===
+    function updateClock() {
+      const now = new Date();
+      const options = { timeZone: 'Asia/Kolkata', hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' };
+      $('#clockSmall').textContent = now.toLocaleString('en-IN', options);
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // === INIT ===
+    window.addEventListener('DOMContentLoaded', () => {
+      // Initialize counters
+      document.querySelectorAll('.counter').forEach(el => {
+        el.dataset.current = el.textContent;
+      });
+      fetchStats();
+      setInterval(fetchStats, 2000);
+      addLiveStep('Dashboard loaded', 'success');
+    });
+  </script>
+</body>
+</html>

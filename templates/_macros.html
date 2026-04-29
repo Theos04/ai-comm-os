@@ -1,0 +1,109 @@
+{# templates/_macros.html #}
+{% macro full_screen_nav(current='') %}
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600;700&display=swap');
+
+  .fullPageMenu {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: #111;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: top 0.6s ease-in-out;
+    z-index: 9999;
+    overflow-y: auto;
+  }
+  .fullPageMenu:not(.active) { top: -100%; }
+
+  .fullPageMenu .nav ul {
+    list-style: none;
+    padding: 0;
+  }
+  .fullPageMenu .nav li {
+    margin: 12px 0;
+    position: relative;
+    overflow: hidden;
+    display: table;
+  }
+  .fullPageMenu .nav li::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #ff0047;
+    transform: scaleY(0);
+    transform-origin: bottom;
+    transition: transform 0.5s ease-in-out;
+  }
+  .fullPageMenu .nav li:hover::before {
+    transform: scaleY(1);
+    transform-origin: top;
+  }
+  .fullPageMenu .nav a {
+    position: relative;
+    color: #fff;
+    text-decoration: none;
+    font-family: 'Teko', sans-serif;
+    font-size: 4.5em;
+    font-weight: 700;
+    text-transform: uppercase;
+    line-height: 1;
+    display: inline-block;
+    transition: transform 0.5s ease-in-out;
+    padding: 0 30px;
+  }
+  .fullPageMenu .nav a::before {
+    content: attr(data-text);
+    position: absolute;
+    bottom: -100%; left: 0;
+    color: #fff;
+  }
+  .fullPageMenu .nav li:hover a {
+    transform: translateY(-100%);
+  }
+
+  .menuicon {
+    position: fixed;
+    top: 20px; right: 20px;
+    width: 60px; height: 60px;
+    background: #fff url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"><path stroke="%23000" stroke-width="3" stroke-linecap="round" d="M4 7h22M4 15h22M4 23h22"/></svg>') center/40px no-repeat;
+    cursor: pointer;
+    border-radius: 50%;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    z-index: 10000;
+    transition: all 0.3s;
+  }
+  .menuicon.active {
+    background: #fff url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"><path stroke="%23000" stroke-width="3" stroke-linecap="round" d="M6 6l18 18M6 24l18-18"/></svg>') center/40px no-repeat;
+  }
+
+  @media (max-width: 991px) {
+    .fullPageMenu .nav a { font-size: 3em; }
+  }
+</style>
+
+<!-- MENU OVERLAY -->
+<div class="fullPageMenu" id="fullNav">
+  <div class="nav">
+    <ul>
+      <li><a href="/" data-text="Home" {% if current == 'home' %}class="active"{% endif %}>Home</a></li>
+      <li><a href="/choose" data-text="Choose" {% if current == 'choose' %}class="active"{% endif %}>Choose</a></li>
+      <li><a href="/bulky-dashboard" data-text="Bulk Bot" {% if current == 'bulky' %}class="active"{% endif %}>Bulk Bot</a></li>
+      <li><a href="/aibot-dashboard" data-text="AI Bot" {% if current == 'ai' %}class="active"{% endif %}>AI Bot</a></li>
+    </ul>
+  </div>
+</div>
+
+<!-- HAMBURGER ICON -->
+<span class="menuicon" id="menuToggle" onclick="toggleFullNav()"></span>
+
+<script>
+  function toggleFullNav() {
+    const nav = document.getElementById('fullNav');
+    const icon = document.getElementById('menuToggle');
+    nav.classList.toggle('active');
+    icon.classList.toggle('active');
+  }
+</script>
+{% endmacro %}

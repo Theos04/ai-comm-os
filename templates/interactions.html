@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Funnel Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --whatsapp-green: #25D366;
+            --call-blue: #4361ee;
+            --completed: #06d6a0;
+            --pending: #ff9e00;
+            --dropped: #ef476f;
+            --background: #f8fafc;
+            --dark-bg: #0f172a;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .dashboard-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 2.5rem 0;
+            border-radius: 0 0 30px 30px;
+            margin-bottom: 2.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .dashboard-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent 30%, rgba(255, 255, 255, 0.1) 50%, transparent 70%);
+            animation: shine 3s infinite;
+        }
+
+        @keyframes shine {
+            0% {
+                transform: translateX(-100%);
+            }
+
+            100% {
+                transform: translateX(100%);
+            }
+        }
+
+        /* 3D Progress Bar Styles */
+        .progress-3d-container {
+            perspective: 1000px;
+            margin: 2rem 0;
+            position: relative;
+        }
+
+        .progress-3d-bar {
+            position: relative;
+            height: 120px;
+            transform-style: preserve-3d;
+            transform: rotateX(60deg);
+        }
+
+        .progress-face {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+        }
+
+        .progress-face.top {
+            width: 100%;
+            height: 30px;
+            transform: rotateX(0deg) translateY(-15px) translateZ(15px);
+            background: rgba(37, 211, 102, 0.2);
+            box-shadow: 0 5px 20px rgba(37, 211, 102, 0.3);
+        }
+
+        .progress-face.front {
+            width: 100%;
+            height: 30px;
+            transform: rotateX(90deg) translateY(15px) translateZ(15px);
+            background: linear-gradient(90deg, var(--whatsapp-green), var(--call-blue));
+        }
+
+        .progress-face.side {
+            width: 30px;
+            height: 30px;
+            left: 100%;
+            transform: rotateY(90deg) translateX(-15px) translateZ(15px);
+            background: rgba(67, 97, 238, 0.3);
+        }
+
+        .progress-fill {
+            position: absolute;
+            height: 100%;
+            border-radius: 12px;
+            transition: width 1.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .progress-fill.top {
+            background: var(--whatsapp-green);
+            box-shadow: 0 0 25px rgba(37, 211, 102, 0.6);
+            z-index: 2;
+        }
+
+        .progress-fill.front {
+            background: linear-gradient(90deg, var(--whatsapp-green), var(--call-blue));
+            z-index: 1;
+        }
+
+        .progress-fill.side {
+            background: var(--call-blue);
+            opacity: 0.9;
+            box-shadow: 0 0 15px rgba(67, 97, 238, 0.5);
+        }
+
+        /* Funnel Steps */
+        .funnel-step {
+            position: relative;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            border-radius: 16px;
+            background: rgba(30, 41, 59, 0.8);
+            border-left: 4px solid;
+            transition: all 0.3s;
+            overflow: hidden;
+        }
+
+        .funnel-step:hover {
+            transform: translateX(10px);
+            box-shadow: 5px 5px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .step-whatsapp {
+            border-left-color: var(--whatsapp-green);
+            background: linear-gradient(to right, rgba(37, 211, 102, 0.1), rgba(30, 41, 59, 0.8));
+        }
+
+        .step-call {
+            border-left-color: var(--call-blue);
+            background: linear-gradient(to right, rgba(67, 97, 238, 0.1), rgba(30, 41, 59, 0.8));
+        }
+
+        .step-completed {
+            border-left-color: var(--completed);
+            background: linear-gradient(to right, rgba(6, 214, 160, 0.1), rgba(30, 41, 59, 0.8));
+        }
+
+        .step-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .icon-whatsapp {
+            background: linear-gradient(135deg, var(--whatsapp-green), #128C7E);
+            color: white;
+            box-shadow: 0 8px 25px rgba(37, 211, 102, 0.4);
+        }
+
+        .icon-call {
+            background: linear-gradient(135deg, var(--call-blue), #3a56d4);
+            color: white;
+            box-shadow: 0 8px 25px rgba(67, 97, 238, 0.4);
+        }
+
+        .icon-completed {
+            background: linear-gradient(135deg, var(--completed), #05b992);
+            color: white;
+            box-shadow: 0 8px 25px rgba(6, 214, 160, 0.4);
+        }
+
+        .stat-number {
+            font-size: 2.8rem;
+            font-weight: 700;
+            line-height: 1;
+            background: linear-gradient(135deg, #e2e8f0, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 2rem;
+            margin: 2rem 0;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 15px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(to bottom, var(--whatsapp-green), var(--call-blue));
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 2rem;
+            padding-left: 1.5rem;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -9px;
+            top: 5px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--dark-bg);
+            border: 3px solid;
+            z-index: 1;
+        }
+
+        .timeline-whatsapp::before {
+            border-color: var(--whatsapp-green);
+        }
+
+        .timeline-call::before {
+            border-color: var(--call-blue);
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.7);
+            }
+
+            70% {
+                transform: scale(1.05);
+                box-shadow: 0 0 0 10px rgba(37, 211, 102, 0);
+            }
+
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(37, 211, 102, 0);
+            }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="display-5 mb-2"><i class="fas fa-funnel-dollar me-3"></i>Sales Funnel Analytics</h1>
+                    <p class="lead mb-0 opacity-75">Real-time tracking of WhatsApp leads to successful calls</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <div class="btn-group">
+                        <button class="btn btn-outline-light me-2" onclick="location.reload()">
+                            <i class="fas fa-sync-alt me-2"></i>Refresh
+                        </button>
+                        <a href="/" class="btn btn-light">
+                            <i class="fas fa-home me-2"></i>Home
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container pb-5">
+        <div class="row g-4 mb-4">
+            <div class="col-md-4">
+                <div class="glass-card p-4 text-center">
+                    <h5 class="text-muted mb-3">WhatsApp Leads</h5>
+                    <div class="stat-number">1,284</div>
+                    <small class="text-success"><i class="fas fa-arrow-up me-1"></i>12% this week</small>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="glass-card p-4 text-center">
+                    <h5 class="text-muted mb-3">Call Attempts</h5>
+                    <div class="stat-number">842</div>
+                    <small class="text-info">65% of leads</small>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="glass-card p-4 text-center">
+                    <h5 class="text-muted mb-3">Successful Conversions</h5>
+                    <div class="stat-number">312</div>
+                    <small class="text-warning">37% conversion</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-5">
+            <div class="col-12">
+                <div class="glass-card p-4">
+                    <h3 class="mb-4"><i class="fas fa-chart-network me-2"></i>Funnel Flow Visualization</h3>
+                    <div class="progress-3d-container">
+                        <div class="progress-3d-bar">
+                            <div class="progress-face top"></div>
+                            <div class="progress-face front"></div>
+                            <div class="progress-face side"></div>
+                            <div class="progress-fill top" style="width: 75%"></div>
+                            <div class="progress-fill front" style="width: 75%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

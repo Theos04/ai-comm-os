@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contacts Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 p-8">
+    <nav class="bg-gray-800 text-white p-4 mb-8 rounded shadow">
+        <div class="container mx-auto flex justify-between items-center">
+            <span class="text-xl font-bold">Contact Manager</span>
+            <div class="space-x-4">
+                <a href="/" class="hover:text-gray-300">Dashboard</a>
+                <a href="/bulky-dashboard" class="hover:text-gray-300">Bulk Bot</a>
+                <a href="/aibot-dashboard" class="hover:text-gray-300">AI Bot</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div class="bg-white p-6 rounded shadow">
+            <div class="text-gray-500">Total Contacts</div>
+            <div class="text-3xl font-bold">12,450</div>
+        </div>
+        <div class="bg-white p-6 rounded shadow">
+            <div class="text-gray-500">Active Today</div>
+            <div class="text-3xl font-bold">1,240</div>
+        </div>
+        <div class="bg-white p-6 rounded shadow">
+            <div class="text-gray-500">New Leads</div>
+            <div class="text-3xl font-bold">85</div>
+        </div>
+    </div>
+
+    <div class="bg-white rounded shadow overflow-hidden">
+        <table class="w-full text-left">
+            <thead class="bg-gray-100">
+                <tr>
+                    <th class="p-4">Name</th>
+                    <th class="p-4">Phone</th>
+                    <th class="p-4">Status</th>
+                    <th class="p-4">Last Active</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr class="border-t">
+                    <td class="p-4">John Doe</td>
+                    <td class="p-4">+91 9876543210</td>
+                    <td class="p-4"><span class="bg-green-100 text-green-800 px-2 py-1 rounded">Active</span></td>
+                    <td class="p-4">2 mins ago</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+
+</html>

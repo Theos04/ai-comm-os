@@ -1,0 +1,187 @@
+{% macro liquid_progress_bar(percentage=75, color='red', label=None, show_controls=false, bar_id='bar1', size='medium') %}
+{# 
+  Liquid Progress Bar Macro
+  Parameters:
+    - percentage: Progress percentage (0-100)
+    - color: Bar color ('red', 'cyan', 'lime', 'yellow', 'navy', 'white', 'gray')
+    - label: Optional label text
+    - show_controls: Whether to show color controls
+    - bar_id: Unique ID for the bar
+    - size: Size ('small', 'medium', 'large')
+#}
+{% set size_multiplier = {'small': 0.75, 'medium': 1, 'large': 1.5}[size] %}
+<div class="liquid-progress-container" id="{{ bar_id }}">
+    {% if label %}
+    <div class="progress-label">{{ label }}</div>
+    {% endif %}
+    
+    <div class="chart" style="font-size: {{ size_multiplier }}em;">
+        <div class="bar bar-{{ percentage }} {{ color }}">
+            <div class="face top">
+                <div class="growing-bar"></div>
+            </div>
+            <div class="face side-0">
+                <div class="growing-bar"></div>
+            </div>
+            <div class="face floor">
+                <div class="growing-bar"></div>
+            </div>
+            <div class="face side-a"></div>
+            <div class="face side-b"></div>
+            <div class="face side-1">
+                <div class="growing-bar"></div>
+            </div>
+        </div>
+    </div>
+    
+    {% if show_controls %}
+    <div class="progress-percentage">{{ percentage }}%</div>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro liquid_progress_chart(data, chart_id='chart1', show_labels=true, size='medium') %}
+{# 
+  Liquid Progress Chart with Multiple Bars
+  Parameters:
+    - data: List of dicts with 'percentage', 'color', 'label' keys
+    - chart_id: Unique ID for the chart
+    - show_labels: Whether to show labels
+    - size: Size ('small', 'medium', 'large')
+#}
+{% set size_multiplier = {'small': 0.75, 'medium': 1, 'large': 1.5}[size] %}
+<div class="liquid-chart-container" id="{{ chart_id }}">
+    {% if show_labels %}
+    <div class="chart-labels">
+        {% for item in data %}
+        <span class="chart-label" style="color: var(--{{ item.color }}-color);">
+            {{ item.label or '' }}
+        </span>
+        {% endfor %}
+    </div>
+    {% endif %}
+    
+    <div class="chart grid" style="font-size: {{ size_multiplier }}em;">
+        <div class="exercise">
+            {% for item in data %}
+            <div class="bar bar-{{ item.percentage }} {{ item.color }} lightGray-face">
+                <div class="face top">
+                    <div class="growing-bar"></div>
+                </div>
+                <div class="face side-0">
+                    <div class="growing-bar"></div>
+                </div>
+                <div class="face floor">
+                    <div class="growing-bar"></div>
+                </div>
+                <div class="face side-a"></div>
+                <div class="face side-b"></div>
+                <div class="face side-1">
+                    <div class="growing-bar"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <div class="chart-percentages">
+        {% for item in data %}
+        <span class="percentage-value">{{ item.percentage }}%</span>
+        {% endfor %}
+    </div>
+</div>
+{% endmacro %}
+
+{% macro liquid_progress_controls(bar_id, colors=['red', 'cyan', 'lime'], positions=[25, 50, 75, 100]) %}
+{# 
+  Controls for Progress Bar
+  Parameters:
+    - bar_id: ID of the bar to control
+    - colors: List of available colors
+    - positions: List of available positions (percentages)
+#}
+<div class="progress-controls">
+    {% if colors|length > 1 %}
+    <div class="control-group">
+        <p>Change color:</p>
+        <nav class="actions">
+            {% for color in colors %}
+            <label for="{{ bar_id }}-{{ color }}" onclick="updateProgressBarColor('{{ bar_id }}', '{{ color }}')">
+                {{ color|title }}
+            </label>
+            {% endfor %}
+        </nav>
+    </div>
+    {% endif %}
+    
+    {% if positions|length > 1 %}
+    <div class="control-group">
+        <p>Change progress:</p>
+        <nav class="actions">
+            {% for pos in positions %}
+            <label for="{{ bar_id }}-pos-{{ pos }}" onclick="updateProgressBarPercentage('{{ bar_id }}', {{ pos }})">
+                {{ pos }}%
+            </label>
+            {% endfor %}
+        </nav>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function updateProgressBarColor(barId, color) {
+    const bar = document.getElementById(barId).querySelector('.bar');
+    // Remove existing color classes
+    ['red', 'cyan', 'lime', 'yellow', 'navy', 'white', 'gray'].forEach(c => {
+        bar.classList.remove(c);
+    });
+    // Add new color class
+    bar.classList.add(color);
+}
+
+function updateProgressBarPercentage(barId, percentage) {
+    const bar = document.getElementById(barId).querySelector('.bar');
+    // Remove existing percentage classes
+    for (let i = 0; i <= 100; i++) {
+        bar.classList.remove(`bar-${i}`);
+    }
+    // Add new percentage class
+    bar.classList.add(`bar-${percentage}`);
+    // Update percentage display if exists
+    const percentageDisplay = document.getElementById(barId).querySelector('.progress-percentage');
+    if (percentageDisplay) {
+        percentageDisplay.textContent = `${percentage}%`;
+    }
+}
+</script>
+{% endmacro %}
+
+{% macro liquid_progress_demo() %}
+{# 
+  Demo section showing all capabilities
+#}
+<section class="progress-demo-section">
+    <header>
+        <h2>3D Liquid Progress Bars</h2>
+        <p>Interactive 3D progress indicators with liquid effects</p>
+    </header>
+    
+    <div class="demo-grid">
+        <div class="demo-item">
+            <h3>Single Progress Bar</h3>
+            {{ liquid_progress_bar(percentage=75, color='red', label='Task Completion', show_controls=true, bar_id='demo-bar-1') }}
+            {{ liquid_progress_controls('demo-bar-1') }}
+        </div>
+        
+        <div class="demo-item">
+            <h3>Comparison Chart</h3>
+            {% set chart_data = [
+                {'percentage': 45, 'color': 'navy', 'label': 'Q1'},
+                {'percentage': 80, 'color': 'yellow', 'label': 'Q2'},
+                {'percentage': 60, 'color': 'red', 'label': 'Q3'}
+            ] %}
+            {{ liquid_progress_chart(chart_data, chart_id='demo-chart-1') }}
+        </div>
+    </div>
+</section>
+{% endmacro %}

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bulky Bot — Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: #0f172a;
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #00b09b, #96c93d);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+
+<body class="p-6">
+    <header class="flex items-center justify-between mb-8">
+        <div class="flex items-center space-x-4">
+            <div
+                class="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-500 to-cyan-500 flex items-center justify-center">
+                <i class="fas fa-robot text-xl text-white"></i>
+            </div>
+            <h1 class="text-4xl font-black gradient-text">Bulky Bot</h1>
+        </div>
+        <div class="space-x-4">
+            <a href="/choose" class="bg-white/10 px-4 py-2 rounded">Switch Mode</a>
+            <a href="/" class="bg-white/10 px-4 py-2 rounded">Home</a>
+        </div>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 glass-card p-6">
+            <h2 class="text-2xl font-bold mb-6">Campaign Status</h2>
+            <div class="bg-gray-800 h-4 rounded-full overflow-hidden mb-4">
+                <div class="bg-purple-600 h-full" style="width: 45%"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-4">
+                <div class="text-center">
+                    <p class="text-gray-400">Total Sent</p>
+                    <p class="text-3xl font-bold">450</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-gray-400">Total Pending</p>
+                    <p class="text-3xl font-bold">550</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-gray-400">Errors</p>
+                    <p class="text-3xl font-bold">0</p>
+                </div>
+            </div>
+            <div class="mt-8 flex space-x-4">
+                <button id="startBtn" onclick="controlBot('start')"
+                    class="bg-green-600 px-6 py-2 rounded font-bold">Start Campaign</button>
+                <button id="pauseBtn" onclick="controlBot('pause')"
+                    class="bg-yellow-600 px-6 py-2 rounded font-bold hidden">Pause</button>
+                <button id="resumeBtn" onclick="controlBot('resume')"
+                    class="bg-blue-600 px-6 py-2 rounded font-bold hidden">Resume</button>
+                <button id="stopBtn" onclick="controlBot('stop')"
+                    class="bg-red-600 px-6 py-2 rounded font-bold hidden">Stop</button>
+            </div>
+        </div>
+        <div class="glass-card p-6">
+            <h2 class="text-2xl font-bold mb-6">Live Log</h2>
+            <div id="liveLog" class="space-y-2 text-sm text-gray-400">
+                <p>[System] Bot manager ready.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function controlBot(action) {
+            fetch('/api/bot/control', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ bot_type: 'bulky', action: action })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    console.log(data.message);
+                    updateStatus();
+                });
+        }
+
+        function updateStatus() {
+            fetch('/api/bot/status/bulky')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('startBtn').classList.toggle('hidden', data.status === 'running' || data.status === 'paused');
+                    document.getElementById('pauseBtn').classList.toggle('hidden', data.status !== 'running');
+                    document.getElementById('resumeBtn').classList.toggle('hidden', data.status !== 'paused');
+                    document.getElementById('stopBtn').classList.toggle('hidden', data.status === 'inactive');
+
+                    // Update stats if needed
+                    // document.getElementById('totalSent').innerText = data.total_sent;
+                });
+        }
+
+        setInterval(updateStatus, 3000);
+        updateStatus();
+    </script>
+</body>
+
+</html>

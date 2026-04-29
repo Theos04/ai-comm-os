@@ -1,0 +1,21 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<h1>Welcome to AI Communication Orchestration System</h1>
+<p>This is the frontend interface for managing your communication services.</p>
+
+<div class="services-grid">
+    <div class="service-card">
+        <h3>Dashboard</h3>
+        <p>View system metrics and performance</p>
+        <a href="/dashboard" class="btn">Go to Dashboard</a>
+    </div>
+    <div class="service-card">
+        <h3>Chat Interface</h3>
+        <p>Interact with AI communication services</p>
+        <a href="/chat" class="btn">Start Chatting</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Funnel Progress Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --whatsapp-green: #25D366;
+            --call-blue: #4361ee;
+            --completed: #06d6a0;
+            --pending: #ff9e00;
+            --dropped: #ef476f;
+            --background: #f8fafc;
+        }
+        
+        body {
+            background: var(--background);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        
+        .dashboard-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem 0;
+            border-radius: 0 0 20px 20px;
+            margin-bottom: 2rem;
+        }
+        
+        .funnel-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s, box-shadow 0.3s;
+            border: none;
+            overflow: hidden;
+        }
+        
+        .funnel-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.12);
+        }
+        
+        /* 3D Progress Bar Styles */
+        .progress-3d-container {
+            perspective: 1000px;
+            margin: 2rem 0;
+        }
+        
+        .progress-3d-bar {
+            position: relative;
+            height: 120px;
+            transform-style: preserve-3d;
+            transform: rotateX(60deg);
+        }
+        
+        .progress-face {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+        }
+        
+        .progress-face.top {
+            width: 100%;
+            height: 30px;
+            transform: rotateX(0deg) translateY(-15px) translateZ(15px);
+            background: rgba(37, 211, 102, 0.2);
+            box-shadow: 0 5px 15px rgba(37, 211, 102, 0.3);
+        }
+        
+        .progress-face.front {
+            width: 100%;
+            height: 30px;
+            transform: rotateX(90deg) translateY(15px) translateZ(15px);
+            background: linear-gradient(90deg, var(--whatsapp-green), var(--call-blue));
+        }
+        
+        .progress-face.side {
+            width: 30px;
+            height: 30px;
+            left: 100%;
+            transform: rotateY(90deg) translateX(-15px) translateZ(15px);
+            background: rgba(67, 97, 238, 0.3);
+        }
+        
+        .progress-fill {
+            position: absolute;
+            height: 30px;
+            border-radius: 8px;
+            transition: width 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        
+        .progress-fill.top {
+            background: var(--whatsapp-green);
+            box-shadow: 0 0 20px rgba(37, 211, 102, 0.5);
+            z-index: 2;
+        }
+        
+        .progress-fill.front {
+            background: linear-gradient(90deg, var(--whatsapp-green), var(--call-blue));
+            z-index: 1;
+        }
+        
+        .progress-fill.side {
+            background: var(--call-blue);
+            opacity: 0.8;
+        }
+        
+        /* Funnel Steps */
+        .funnel-step {
+            position: relative;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            border-radius: 12px;
+            background: white;
+            border-left: 4px solid;
+            transition: all 0.3s;
+        }
+        
+        .funnel-step:hover {
+            transform: translateX(10px);
+            box-shadow: 5px 5px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .step-whatsapp {
+            border-left-color: var(--whatsapp-green);
+            background: linear-gradient(to right, rgba(37, 211, 102, 0.05), white);
+        }
+        
+        .step-call {
+            border-left-color: var(--call-blue);
+            background: linear-gradient(to right, rgba(67, 97, 238, 0.05), white);
+        }
+        
+        .step-completed {
+            border-left-color: var(--completed);
+            background: linear-gradient(to right, rgba(6, 214, 160, 0.05), white);
+        }
+        
+        .step-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .icon-whatsapp {
+            background: var(--whatsapp-green);
+            color: white;
+            box-shadow: 0 5px 15px rgba(37, 211, 102, 0.4);
+        }
+        
+        .icon-call {
+            background: var(--call-blue);
+            color: white;
+            box-shadow: 0 5px 15px rgba(67, 97, 238, 0.4);
+        }
+        
+        .icon-completed {
+            background: var(--completed);
+            color: white;
+            box-shadow: 0 5px 15px rgba(6, 214, 160, 0.4);
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+        
+        .stat-whatsapp { color: var(--whatsapp-green); }
+        .stat-call { color: var(--call-blue); }
+        .stat-conversion { color: var(--completed); }
+        
+        .timeline {
+            position: relative;
+            padding-left: 2rem;
+            margin: 2rem 0;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 15px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(to bottom, var(--whatsapp-green), var(--call-blue));
+        }
+        
+        .timeline-item {
+            position: relative;
+            margin-bottom: 2rem;
+            padding-left: 1.5rem;
+        }
+        
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -9px;
+            top: 5px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: white;
+            border: 3px solid;
+            z-index: 1;
+        }
+        
+        .timeline-whatsapp::before { border-color: var(--whatsapp-green); }
+        .timeline-call::before { border-color: var(--call-blue); }
+        
+        /* Animation */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .progress-3d-bar {
+                transform: rotateX(45deg);
+                height: 80px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Dashboard Header -->
+    <div class="dashboard-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="display-5 mb-2"><i class="fas fa-funnel-dollar me-3"></i>Sales Funnel Progress</h1>
+                    <p class="lead mb-0 opacity-75">Track conversion from WhatsApp leads to successful calls</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <div class="btn-group" role="group">
+                        <button class="btn btn-light" id="refreshBtn">
+                            <i class="fas fa-sync-alt me-2"></i>Refresh
+                        </button>
+                        <button class="btn btn-light" id="exportBtn">
+                            <i class="fas fa-download me-2"></i>Export
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div class="container">
+        <!-- Stats Overview -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-number stat-whatsapp" id="whatsappLeads">0</div>
+                    <div class="text-muted">WhatsApp Leads</div>
+                    <small class="text-success"><i class="fas fa-arrow-up me-1"></i> <span id="whatsappGrowth">12%</span> this week</small>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-number stat-call" id="callAttempts">0</div>
+                    <div class="text-muted">Call Attempts</div>
+                    <small class="text-warning"><i class="fas fa-clock me-1"></i> <span id="callRate">65%</span> of leads</small>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-number stat-conversion" id="successfulCalls">0</div>
+                    <div class="text-muted">Successful Calls</div>
+                    <small class="text-success"><i class="fas fa-check-circle me-1"></i> <span id="conversionRate">42%</span> conversion</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3D Progress Visualization -->
+        <div class="row mb-5">
+            <div class="col-12">
+                <div class="funnel-card p-4">
+                    <h3 class="mb-4"><i class="fas fa-chart-line me-2"></i>Funnel Progress Visualization</h3>
+                    <div class="progress-3d-container">
+                        <div class="progress-3d-bar">
+                            <!-- Top Face -->
+                            <div class="progress-face top">
+                                <div class="progress-fill top" id="progressFillTop" style="width: 0%"></div>
+                            </div>
+                            <!-- Front Face -->
+                            <div class="progress-face front">
+                                <div class="progress-fill front" id="progressFillFront" style="width: 0%"></div>
+                            </div>
+                            <!-- Side Face -->
+                            <div class="progress-face side">
+                                <div class="progress-fill side" id="progressFillSide" style="width: 100%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Progress Labels -->
+                    <div class="row mt-4">
+                        <div class="col-md-4 text-center">
+                            <div class="d-flex align-items-center justify-content-center">
+                                <div class="step-icon icon-whatsapp pulse me-3">
+                                    <i class="fab fa-whatsapp"></i>
+                                </div>
+                                <div>
+                                    <h4 class="mb-0" id="whatsappPercent">0%</h4>
+                                    <small class="text-muted">WhatsApp Stage</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-center">
+                            <div class="d-flex align-items-center justify-content-center">
+                                <div class="step-icon icon-call me-3">
+                                    <i class="fas fa-phone-alt"></i>
+                                </div>
+                                <div>
+                                    <h4 class="mb-0" id="callPercent">0%</h4>
+                                    <small class="text-muted">Call Stage</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-center">
+                            <div class="d-flex align-items-center justify-content-center">
+                                <div class="step-icon icon-completed me-3">
+                                    <i class="fas fa-check-circle"></i>
+                                </div>
+                                <div>
+                                    <h4 class="mb-0" id="completedPercent">0%</h4>
+                                    <small class="text-muted">Completed</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Funnel Steps Detail -->
+        <div class="row mb-5">
+            <div class="col-lg-6">
+                <div class="funnel-card p-4 h-100">
+                    <h4 class="mb-4"><i class="fas fa-list-ol me-2"></i>Funnel Steps</h4>
+                    
+                    <!-- Step 1: WhatsApp -->
+                    <div class="funnel-step step-whatsapp">
+                        <div class="d-flex align-items-center">
+                            <div class="step-icon icon-whatsapp me-3">
+                                <i class="fab fa-whatsapp"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h5 class="mb-1">WhatsApp Initial Contact</h5>
+                                <p class="text-muted mb-2">Lead responds to WhatsApp message</p>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-success" id="whatsappProgress" style="width: 0%"></div>
+                                </div>
+                                <div class="d-flex justify-content-between mt-2">
+                                    <small><span id="whatsappCount">0</span> contacts</small>
+                                    <small><span id="whatsappCompletion">0%</span> completed</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Step 2: Call -->
+                    <div class="funnel-step step-call">
+                        <div class="d-flex align-items-center">
+                            <div class="step-icon icon-call me-3">
+                                <i class="fas fa-phone-alt"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h5 class="mb-1">Phone Call Follow-up</h5>
+                                <p class="text-muted mb-2">Schedule and make follow-up call</p>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar" style="background-color: var(--call-blue); width: 0%" id="callProgress"></div>
+                                </div>
+                                <div class="d-flex justify-content-between mt-2">
+                                    <small><span id="callCount">0</span> scheduled</small>
+                                    <small><span id="callCompletion">0%</span> completed</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Step 3: Completed -->
+                    <div class="funnel-step step-completed">
+                        <div class="d-flex align-items-center">
+                            <div class="step-icon icon-completed me-3">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h5 class="mb-1">Successful Conversion</h5>
+                                <p class="text-muted mb-2">Call completed with positive outcome</p>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar" style="background-color: var(--completed); width: 0%" id="completedProgress"></div>
+                                </div>
+                                <div class="d-flex justify-content-between mt-2">
+                                    <small><span id="completedCount">0</span> conversions</small>
+                                    <small><span id="conversionCompletion">0%</span> rate</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6">
+                <div class="funnel-card p-4 h-100">
+                    <h4 class="mb-4"><i class="fas fa-history me-2"></i>Recent Activity Timeline</h4>
+                    
+                    <div class="timeline">
+                        <!-- Timeline items will be dynamically added -->
+                        <div id="timelineContent">
+                            <div class="timeline-item timeline-whatsapp">
+                                <div class="card border-0 shadow-sm">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div>
+                                                <h6 class="mb-1">New WhatsApp Lead</h6>
+                                                <p class="text-muted small mb-1">John Doe responded to initial message</p>
+                                            </div>
+                                            <small class="text-muted">Just now</small>
+                                        </div>
+                                        <span class="badge bg-success">WhatsApp</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="timeline-item timeline-call">
+                                <div class="card border-0 shadow-sm">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div>
+                                                <h6 class="mb-1">Call Scheduled</h6>
+                                                <p class="text-muted small mb-1">Call scheduled with Jane Smith for tomorrow</p>
+                                            </div>
+                                            <small class="text-muted">2 hours ago</small>
+                                        </div>
+                                        <span class="badge bg-primary">Call</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Control Panel -->
+                    <div class="mt-4">
+                        <h6 class="mb-3">Funnel Settings</h6>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Target WhatsApp Leads</label>
+                                <input type="number" class="form-control" id="targetLeads" value="100">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Call Conversion Goal (%)</label>
+                                <input type="number" class="form-control" id="conversionGoal" value="40" min="0" max="100">
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="autoRefresh" checked>
+                                    <label class="form-check-label" for="autoRefresh">Auto-refresh data every 30s</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Performance Metrics -->
+        <div class="row">
+            <div class="col-12">
+                <div class="funnel-card p-4">
+                    <h4 class="mb-4"><i class="fas fa-chart-bar me-2"></i>Performance Metrics</h4>
+                    <div class="row g-4">
+                        <div class="col-md-3">
+                            <div class="text-center p-3 border rounded">
+                                <div class="display-6 text-primary mb-2" id="avgResponseTime">0m</div>
+                                <small class="text-muted">Avg. Response Time</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center p-3 border rounded">
+                                <div class="display-6 text-success mb-2" id="engagementRate">0%</div>
+                                <small class="text-muted">Engagement Rate</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center p-3 border rounded">
+                                <div class="display-6 text-warning mb-2" id="dropoffRate">0%</div>
+                                <small class="text-muted">Drop-off Rate</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center p-3 border rounded">
+                                <div class="display-6 text-info mb-2" id="timeToCall">0h</div>
+                                <small class="text-muted">Avg. Time to Call</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="container mt-5 mb-4">
+        <div class="text-center text-muted">
+            <p class="mb-0">Funnel Dashboard • Updated: <span id="lastUpdated">Just now</span></p>
+            <small>Data refreshes automatically. Click refresh for latest data.</small>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script>
+        // Initial data
+        let funnelData = {
+            totalLeads: 156,
+            whatsappStage: 98,
+            callStage: 65,
+            completedStage: 42,
+            targetLeads: 100,
+            conversionGoal: 40
+        };
+
+        // DOM elements
+        const elements = {
+            whatsappLeads: document.getElementById('whatsappLeads'),
+            callAttempts: document.getElementById('callAttempts'),
+            successfulCalls: document.getElementById('successfulCalls'),
+            progressFillTop: document.getElementById('progressFillTop'),
+            progressFillFront: document.getElementById('progressFillFront'),
+            progressFillSide: document.getElementById('progressFillSide'),
+            whatsappPercent: document.getElementById('whatsappPercent'),
+            callPercent: document.getElementById('callPercent'),
+            completedPercent: document.getElementById('completedPercent'),
+            whatsappProgress: document.getElementById('whatsappProgress'),
+            callProgress: document.getElementById('callProgress'),
+            completedProgress: document.getElementById('completedProgress'),
+            whatsappCount: document.getElementById('whatsappCount'),
+            callCount: document.getElementById('callCount'),
+            completedCount: document.getElementById('completedCount'),
+            whatsappCompletion: document.getElementById('whatsappCompletion'),
+            callCompletion: document.getElementById('callCompletion'),
+            conversionCompletion: document.getElementById('conversionCompletion'),
+            timelineContent: document.getElementById('timelineContent'),
+            targetLeads: document.getElementById('targetLeads'),
+            conversionGoal: document.getElementById('conversionGoal'),
+            lastUpdated: document.getElementById('lastUpdated'),
+            avgResponseTime: document.getElementById('avgResponseTime'),
+            engagementRate: document.getElementById('engagementRate'),
+            dropoffRate: document.getElementById('dropoffRate'),
+            timeToCall: document.getElementById('timeToCall'),
+            whatsappGrowth: document.getElementById('whatsappGrowth'),
+            callRate: document.getElementById('callRate'),
+            conversionRate: document.getElementById('conversionRate')
+        };
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            updateDashboard();
+            simulateRealTimeUpdates();
+            
+            // Event listeners
+            document.getElementById('refreshBtn').addEventListener('click', updateDashboard);
+            document.getElementById('exportBtn').addEventListener('click', exportData);
+            elements.targetLeads.addEventListener('change', updateTargets);
+            elements.conversionGoal.addEventListener('change', updateTargets);
+            
+            // Auto-refresh
+            setInterval(() => {
+                if (document.getElementById('autoRefresh').checked) {
+                    simulateDataChange();
+                    updateDashboard();
+                }
+            }, 30000);
+        });
+
+        // Update dashboard with current data
+        function updateDashboard() {
+            const percentages = calculatePercentages();
+            
+            // Update stats
+            elements.whatsappLeads.textContent = funnelData.whatsappStage;
+            elements.callAttempts.textContent = funnelData.callStage;
+            elements.successfulCalls.textContent = funnelData.completedStage;
+            
+            // Update percentages
+            elements.whatsappPercent.textContent = percentages.whatsapp + '%';
+            elements.callPercent.textContent = percentages.call + '%';
+            elements.completedPercent.textContent = percentages.completed + '%';
+            
+            // Update 3D progress bars with animation
+            animateProgress(elements.progressFillTop, percentages.total / 100);
+            animateProgress(elements.progressFillFront, percentages.call / 100);
+            animateProgress(elements.progressFillSide, percentages.completed / 100);
+            
+            // Update step progress bars
+            elements.whatsappProgress.style.width = percentages.whatsapp + '%';
+            elements.callProgress.style.width = percentages.call + '%';
+            elements.completedProgress.style.width = percentages.completed + '%';
+            
+            // Update counts
+            elements.whatsappCount.textContent = funnelData.whatsappStage;
+            elements.callCount.textContent = funnelData.callStage;
+            elements.completedCount.textContent = funnelData.completedStage;
+            
+            // Update completion percentages
+            elements.whatsappCompletion.textContent = percentages.whatsapp + '%';
+            elements.callCompletion.textContent = percentages.call + '%';
+            elements.conversionCompletion.textContent = percentages.completed + '%';
+            
+            // Update metrics
+            elements.avgResponseTime.textContent = '2.3m';
+            elements.engagementRate.textContent = '76%';
+            elements.dropoffRate.textContent = '34%';
+            elements.timeToCall.textContent = '4.2h';
+            
+            // Update growth rates
+            elements.whatsappGrowth.textContent = '12%';
+            elements.callRate.textContent = Math.round((funnelData.callStage / funnelData.whatsappStage) * 100) + '%';
+            elements.conversionRate.textContent = percentages.completed + '%';
+            
+            // Update timestamp
+            elements.lastUpdated.textContent = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            
+            // Update timeline
+            updateTimeline();
+        }
+
+        // Calculate percentages
+        function calculatePercentages() {
+            return {
+                whatsapp: Math.round((funnelData.whatsappStage / funnelData.targetLeads) * 100),
+                call: Math.round((funnelData.callStage / funnelData.whatsappStage) * 100),
+                completed: Math.round((funnelData.completedStage / funnelData.callStage) * 100),
+                total: Math.round((funnelData.completedStage / funnelData.targetLeads) * 100)
+            };
+        }
+
+        // Animate progress bar
+        function animateProgress(element, targetWidth) {
+            const currentWidth = parseFloat(element.style.width) || 0;
+            const widthDiff = (targetWidth * 100) - currentWidth;
+            const steps = 60; // Animation frames
+            const stepSize = widthDiff / steps;
+            
+            let step = 0;
+            const animate = () => {
+                if (step < steps) {
+                    const newWidth = currentWidth + (stepSize * step);
+                    element.style.width = Math.min(100, Math.max(0, newWidth)) + '%';
+                    step++;
+                    requestAnimationFrame(animate);
+                }
+            };
+            animate();
+        }
+
+        // Update timeline with recent activities
+        function updateTimeline() {
+            const activities = [
+                {
+                    type: 'whatsapp',
+                    title: 'New WhatsApp Lead',
+                    description: `New lead from marketing campaign`,
+                    time: 'Just now'
+                },
+                {
+                    type: 'whatsapp',
+                    title: 'WhatsApp Response',
+                    description: 'Lead responded to initial message',
+                    time: '5 minutes ago'
+                },
+                {
+                    type: 'call',
+                    title: 'Call Scheduled',
+                    description: 'Call scheduled with qualified lead',
+                    time: '1 hour ago'
+                },
+                {
+                    type: 'call',
+                    title: 'Call Completed',
+                    description: 'Successful call with positive outcome',
+                    time: '3 hours ago'
+                },
+                {
+                    type: 'completed',
+                    title: 'Conversion Complete',
+                    description: 'Lead converted to customer',
+                    time: 'Yesterday'
+                }
+            ];
+            
+            // Only show 5 most recent
+            const recentActivities = activities.slice(0, 5);
+            
+            elements.timelineContent.innerHTML = recentActivities.map(activity => `
+                <div class="timeline-item timeline-${activity.type}">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">${activity.title}</h6>
+                                    <p class="text-muted small mb-1">${activity.description}</p>
+                                </div>
+                                <small class="text-muted">${activity.time}</small>
+                            </div>
+                            <span class="badge ${getBadgeClass(activity.type)}">${activity.type.charAt(0).toUpperCase() + activity.type.slice(1)}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getBadgeClass(type) {
+            switch(type) {
+                case 'whatsapp': return 'bg-success';
+                case 'call': return 'bg-primary';
+                case 'completed': return 'bg-success';
+                default: return 'bg-secondary';
+            }
+        }
+
+        // Simulate real-time data changes
+        function simulateDataChange() {
+            // Randomly increase data
+            const increase = Math.random() > 0.5;
+            
+            if (increase && funnelData.whatsappStage < funnelData.targetLeads) {
+                funnelData.whatsappStage += Math.floor(Math.random() * 3) + 1;
+            }
+            
+            if (increase && funnelData.callStage < funnelData.whatsappStage) {
+                funnelData.callStage += Math.floor(Math.random() * 2) + 1;
+            }
+            
+            if (increase && funnelData.completedStage < funnelData.callStage) {
+                funnelData.completedStage += Math.floor(Math.random() * 1) + 1;
+            }
+            
+            // Ensure data doesn't exceed logical limits
+            funnelData.whatsappStage = Math.min(funnelData.whatsappStage, funnelData.targetLeads);
+            funnelData.callStage = Math.min(funnelData.callStage, funnelData.whatsappStage);
+            funnelData.completedStage = Math.min(funnelData.completedStage, funnelData.callStage);
+        }
+
+        // Simulate continuous updates
+        function simulateRealTimeUpdates() {
+            setInterval(() => {
+                simulateDataChange();
+                updateDashboard();
+            }, 10000); // Update every 10 seconds
+        }
+
+        // Update targets
+        function updateTargets() {
+            funnelData.targetLeads = parseInt(elements.targetLeads.value) || 100;
+            funnelData.conversionGoal = parseInt(elements.conversionGoal.value) || 40;
+            updateDashboard();
+        }
+
+        // Export data
+        function exportData() {
+            const data = {
+                ...funnelData,
+                percentages: calculatePercentages(),
+                timestamp: new Date().toISOString()
+            };
+            
+            const dataStr = JSON.stringify(data, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = `funnel-data-${new Date().toISOString().split('T')[0]}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+        }
+    </script>
+</body>
+</html>

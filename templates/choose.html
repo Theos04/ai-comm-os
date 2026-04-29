@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Choose Automation Mode</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            min-height: 100vh;
+            background:
+                radial-gradient(1000px 600px at 15% -10%, rgba(255, 106, 0, .25), transparent 60%),
+                radial-gradient(800px 500px at 85% 20%, rgba(255, 0, 80, .25), transparent 60%),
+                linear-gradient(180deg, #0b0b12, #050508 65%);
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .gallery {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .cards {
+            display: flex;
+            gap: 4rem;
+        }
+
+        .cards li {
+            list-style: none;
+            flex: 0 0 320px;
+            height: 420px;
+            border-radius: 28px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+
+            background:
+                linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)),
+                linear-gradient(135deg, #ff6a00, #ff0033);
+
+            box-shadow:
+                0 40px 120px rgba(0, 0, 0, .75),
+                inset 0 0 0 1px rgba(255, 255, 255, .18);
+        }
+
+        .cards li:nth-child(2) {
+            background:
+                linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)),
+                linear-gradient(135deg, #ff9f00, #ff6a00);
+        }
+
+        .cards li:nth-child(3) {
+            background:
+                linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)),
+                linear-gradient(135deg, #ff005d, #b800ff);
+        }
+
+        .card-title {
+            font-size: 1.9rem;
+            font-weight: 700;
+        }
+
+        .card-desc {
+            font-size: .95rem;
+            opacity: .75;
+            line-height: 1.6;
+        }
+
+        .card-btn {
+            align-self: flex-start;
+            border: none;
+            padding: 14px 32px;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: .95rem;
+            background: rgba(0, 0, 0, .35);
+            backdrop-filter: blur(6px);
+            color: #fff;
+            cursor: pointer;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25);
+        }
+
+        .card-btn:hover {
+            background: rgba(0, 0, 0, .55);
+        }
+    </style>
+</head>
+
+<body>
+
+    <section class="gallery">
+        <ul class="cards">
+
+            <li>
+                <div>
+                    <div class="card-title">Bulk Messenger</div>
+                    <div class="card-desc">
+                        Send WhatsApp messages to thousands of contacts with queue control and rate safety.
+                    </div>
+                </div>
+                <button type="button" class="card-btn" onclick="launchBot('bulky')">
+                    Launch
+                </button>
+            </li>
+
+            <li>
+                <div>
+                    <div class="card-title">AI Auto-Reply Bot</div>
+                    <div class="card-desc">
+                        Context-aware AI that understands intent and replies instantly like a human.
+                    </div>
+                </div>
+                <button type="button" class="card-btn" onclick="launchBot('ai')">
+                    Launch
+                </button>
+            </li>
+
+            <li>
+                <div>
+                    <div class="card-title">Sales Funnel Bot</div>
+                    <div class="card-desc">
+                        Automated calling, follow-ups and conversion tracking end-to-end.
+                    </div>
+                </div>
+                <button type="button" class="card-btn" onclick="window.location.href='/interactions'">
+                    Launch
+                </button>
+            </li>
+
+        </ul>
+    </section>
+
+    <script>
+        function launchBot(botType) {
+            fetch('/api/bot/control', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ bot_type: botType, action: 'start' })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    console.log(data.message);
+                    window.location.href = botType === 'bulky' ? '/bulky-dashboard' : '/aibot-dashboard';
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Failed to launch bot');
+                });
+        }
+    </script>
+</body>
+
+</html>

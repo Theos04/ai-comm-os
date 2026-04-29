@@ -1,0 +1,17 @@
+﻿langchain==0.0.340
+langgraph==0.0.20
+openai==1.3.0
+aiokafka==0.7.2
+redis==5.0.1
+pydantic==2.4.2
+python-dotenv==1.0.0
+kafka-python==2.0.2
+pymongo
+gspread
+google-auth
+google-auth-oauthlib
+google-auth-httplib2
+psutil
+websocket-client
+pandas
+joblib

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Import Customers{% endblock %}
+
+{% block content %}
+<div class="container mx-auto p-4">
+    <div class="mb-6">
+        <a href="/customer-manager" class="text-blue-400 hover:text-blue-300">
+            <i class="fas fa-arrow-left mr-2"></i> Back to Customer Manager
+        </a>
+    </div>
+
+    <h1 class="text-3xl font-bold mb-6 text-center text-green-400">
+        <i class="fas fa-file-import mr-2"></i>Import Customers from Excel
+    </h1>
+
+    <div class="mb-8 p-6 bg-gray-800 rounded">
+        <h2 class="text-xl font-bold mb-4">Upload Excel File</h2>
+        <div class="mb-4">
+            <input type="file" id="excelFile" accept=".xlsx,.xls"
+                class="w-full p-3 border-2 border-dashed border-gray-600 rounded bg-gray-700 text-white">
+        </div>
+        <button onclick="importFile()" id="importBtn"
+            class="w-full py-3 bg-blue-600 rounded hover:bg-blue-700 text-white">
+            <i class="fas fa-upload mr-2"></i> Start Import
+        </button>
+    </div>
+
+    <div id="results" class="hidden p-6 bg-gray-800 rounded">
+        <h2 class="text-xl font-bold mb-4">Import Results</h2>
+        <div id="resultsContent" class="text-white"></div>
+    </div>
+</div>
+
+<script>
+    function importFile() {
+        const fileInput = document.getElementById('excelFile');
+        if (fileInput.files.length === 0) return alert('Select a file');
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+
+        const btn = document.getElementById('importBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Importing...';
+
+        fetch('/api/customers/import', {
+            method: 'POST',
+            body: formData
+        })
+            .then(res => res.json())
+            .then(data => {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-upload mr-2"></i> Start Import';
+
+                document.getElementById('results').classList.remove('hidden');
+                document.getElementById('resultsContent').innerHTML = `
+                <div class="p-4 bg-green-900 rounded">
+                    <p>Imported: ${data.imported}</p>
+                    <p>Skipped: ${data.skipped}</p>
+                </div>`;
+            })
+            .catch(err => {
+                alert('Error importing: ' + err);
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-upload mr-2"></i> Start Import';
+            });
+    }
+</script>
+{% endblock %}

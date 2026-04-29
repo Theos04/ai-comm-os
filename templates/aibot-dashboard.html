@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Bot Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url("https://fonts.googleapis.com/css2?family=Nunito:wght@200;300;400;500;600;700;800;900;1000&family=Roboto:wght@300;400;500;700&display=swap");
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            padding: 0;
+            margin: 0;
+        }
+
+        body {
+            font-family: "Nunito", sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        main {
+            display: grid;
+            grid-template-columns: 13% 87%;
+            width: 100%;
+            height: 100vh;
+            background: rgb(254, 254, 254);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .main-menu {
+            background: linear-gradient(180deg, #5e4b8b 0%, #3d2c5c 100%);
+            padding-top: 10px;
+            font-family: "Roboto", sans-serif;
+        }
+
+        .main-menu h1 {
+            font-size: 1.4rem;
+            font-weight: 600;
+            text-align: center;
+            margin: 20px 0 30px;
+            color: #fff;
+        }
+
+        .nav-item a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 1rem;
+            padding: 15px 0;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .nav-item.active a {
+            color: #3d2c5c;
+            background: rgb(254, 254, 254);
+            border-top-left-radius: 20px;
+            border-bottom-left-radius: 20px;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 75% 25%;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .left-content {
+            background: #f6f7fb;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .kpi-section {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .kpi-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            border-radius: 15px;
+            color: white;
+        }
+
+        .chat-section {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .chat-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .chat-table th {
+            padding: 15px;
+            text-align: left;
+            background: #667eea;
+            color: white;
+        }
+
+        .chat-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <nav class="main-menu">
+            <h1>AI Bot Dashboard</h1>
+            <ul>
+                <li class="nav-item active"><a href="/aibot-dashboard"><i class="fa fa-house me-2"></i> Dashboard</a>
+                </li>
+                <li class="nav-item"><a href="/persona"><i class="fa fa-robot me-2"></i> Personas</a></li>
+                <li class="nav-item"><a href="/contacts"><i class="fa fa-address-book me-2"></i> Contacts</a></li>
+            </ul>
+        </nav>
+        <section class="content">
+            <div class="left-content">
+                <div class="kpi-section">
+                    <div class="kpi-card">
+                        <h3>📤 Total Sent</h3>
+                        <div id="totalSent" class="kpi-value">1,284</div>
+                    </div>
+                    <div class="kpi-card" style="background: #f5576c">
+                        <h3>💬 Unread</h3>
+                        <div class="kpi-value">12</div>
+                    </div>
+                </div>
+
+                <div class="bot-controls mb-6 p-6 bg-white rounded-xl shadow-sm">
+                    <h2 class="text-xl font-bold mb-4">Bot Controls</h2>
+                    <div class="flex space-x-4">
+                        <button id="startBtn" onclick="controlBot('start')"
+                            class="bg-green-600 text-white px-6 py-2 rounded-lg font-bold">Start AI Bot</button>
+                        <button id="pauseBtn" onclick="controlBot('pause')"
+                            class="bg-yellow-600 text-white px-6 py-2 rounded-lg font-bold hidden">Pause</button>
+                        <button id="resumeBtn" onclick="controlBot('resume')"
+                            class="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold hidden">Resume</button>
+                        <button id="stopBtn" onclick="controlBot('stop')"
+                            class="bg-red-600 text-white px-6 py-2 rounded-lg font-bold hidden">Stop</button>
+                    </div>
+                    <div id="statusText" class="mt-4 text-gray-600">Status: Loading...</div>
+                </div>
+
+                <div class="chat-section">
+                    <h2>Active Chats</h2>
+                    <table class="chat-table">
+                        <thead>
+                            <tr>
+                                <th>Chat Name</th>
+                                <th>Last Message</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>John Doe</td>
+                                <td>Hello, I need help</td>
+                                <td>10:30 AM</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        function controlBot(action) {
+            fetch('/api/bot/control', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ bot_type: 'ai', action: action })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    console.log(data.message);
+                    updateStatus();
+                });
+        }
+
+        function updateStatus() {
+            fetch('/api/bot/status/ai')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('statusText').innerText = `Status: ${data.status || 'inactive'} ${data.paused === 'true' ? '(Paused)' : ''}`;
+
+                    document.getElementById('startBtn').classList.toggle('hidden', data.status === 'running' || data.status === 'paused');
+                    document.getElementById('pauseBtn').classList.toggle('hidden', data.status !== 'running' || data.paused === 'true');
+                    document.getElementById('resumeBtn').classList.toggle('hidden', data.paused !== 'true');
+                    document.getElementById('stopBtn').classList.toggle('hidden', data.status === 'inactive');
+
+                    if (data.total_sent) {
+                        document.getElementById('totalSent').innerText = data.total_sent;
+                    }
+                });
+        }
+
+        setInterval(updateStatus, 3000);
+        updateStatus();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Import Contacts from Excel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: #f8f9fa; padding: 20px; }
+        .card { margin: 20px 0; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .progress { height: 25px; margin: 20px 0; }
+        .template-btn { background: #28a745; color: white; }
+        .import-btn { background: #007bff; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0">📊 Import Contacts from Excel</h4>
+                    </div>
+                    <div class="card-body">
+                        
+                        <!-- Step 1: Instructions -->
+                        <div class="mb-4">
+                            <h5>Step 1: Prepare Your Excel File</h5>
+                            <p>Your Excel file should have these columns:</p>
+                            <ul>
+                                <li><strong>Name</strong> (required) - Contact name</li>
+                                <li><strong>Phone</strong> (required) - Phone number</li>
+                                <li><strong>Email</strong> (optional) - Email address</li>
+                                <li><strong>Location</strong> (optional) - City/Address</li>
+                                <li><strong>Role</strong> (optional) - Job role</li>
+                            </ul>
+                            <div class="d-flex gap-2">
+                                <button class="btn template-btn" onclick="downloadTemplate()">
+                                    📥 Download Template
+                                </button>
+                                <a href="/contact-manager" class="btn btn-secondary">
+                                    👀 View Existing Contacts
+                                </a>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 2: Upload -->
+                        <div class="mb-4">
+                            <h5>Step 2: Upload Excel File</h5>
+                            <div class="mb-3">
+                                <input type="file" id="excelFile" class="form-control" accept=".xlsx,.xls">
+                            </div>
+                            <div id="fileInfo" class="alert alert-info" style="display: none;"></div>
+                        </div>
+                        
+                        <!-- Step 3: Preview -->
+                        <div class="mb-4">
+                            <h5>Step 3: Preview Data</h5>
+                            <div id="previewSection" style="display: none;">
+                                <div class="table-responsive">
+                                    <table class="table table-sm" id="previewTable">
+                                        <thead class="table-light">
+                                            <tr id="previewHeaders"></tr>
+                                        </thead>
+                                        <tbody id="previewRows"></tbody>
+                                    </table>
+                                </div>
+                                <p class="text-muted mt-2" id="previewCount">Previewing 5 rows</p>
+                            </div>
+                            <div id="noPreview" class="alert alert-warning">
+                                Upload a file to preview data
+                            </div>
+                        </div>
+                        
+                        <!-- Step 4: Import -->
+                        <div>
+                            <h5>Step 4: Import to MongoDB</h5>
+                            <div class="d-flex gap-2">
+                                <button class="btn import-btn" onclick="importContacts()" id="importBtn" disabled>
+                                    🚀 Import Contacts
+                                </button>
+                                <button class="btn btn-danger" onclick="cancelImport()">
+                                    ❌ Cancel
+                                </button>
+                            </div>
+                            
+                            <!-- Progress -->
+                            <div id="progressSection" style="display: none;">
+                                <div class="progress mt-3">
+                                    <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated" 
+                                         style="width: 0%"></div>
+                                </div>
+                                <div id="progressText" class="text-center mt-2"></div>
+                            </div>
+                            
+                            <!-- Results -->
+                            <div id="resultsSection" style="display: none;" class="mt-3">
+                                <div class="alert alert-success">
+                                    <h5>✅ Import Complete!</h5>
+                                    <div id="importResults"></div>
+                                </div>
+                                <button class="btn btn-success" onclick="window.location.href='/contact-manager'">
+                                    👁️ View All Contacts
+                                </button>
+                            </div>
+                        </div>
+                        
+                    </div>
+                </div>
+                
+                <!-- Quick Import Button -->
+                <div class="card mt-3">
+                    <div class="card-body">
+                        <h6>Quick Import from Default File</h6>
+                        <p class="text-muted">Import from your Downloads folder automatically</p>
+                        <button class="btn btn-warning" onclick="quickImport()">
+                            ⚡ Quick Import from Downloads
+                        </button>
+                    </div>
+                </div>
+                
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let fileData = null;
+        
+        // Handle file selection
+        document.getElementById('excelFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            // Show file info
+            document.getElementById('fileInfo').innerHTML = `
+                <strong>Selected File:</strong> ${file.name}<br>
+                <strong>Size:</strong> ${(file.size / 1024).toFixed(2)} KB<br>
+                <strong>Type:</strong> ${file.type || 'Excel file'}
+            `;
+            document.getElementById('fileInfo').style.display = 'block';
+            
+            // Preview file
+            previewExcelFile(file);
+        });
+        
+        // Preview Excel file
+        function previewExcelFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            // Create a temporary preview
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                // For now, just enable import button
+                document.getElementById('importBtn').disabled = false;
+                fileData = file;
+                
+                // Show preview section
+                document.getElementById('previewSection').style.display = 'block';
+                document.getElementById('noPreview').style.display = 'none';
+                
+                // Simple preview message
+                document.getElementById('previewTable').innerHTML = `
+                    <tr><td colspan="5" class="text-center">
+                        <div class="spinner-border spinner-border-sm"></div>
+                        Processing file preview...
+                    </td></tr>
+                `;
+            };
+            reader.readAsArrayBuffer(file);
+        }
+        
+        // Download template
+        function downloadTemplate() {
+            window.location.href = '/api/contacts/import-template';
+        }
+        
+        // Import contacts
+        function importContacts() {
+            if (!fileData) {
+                alert('Please select a file first');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', fileData);
+            
+            // Show progress
+            document.getElementById('progressSection').style.display = 'block';
+            document.getElementById('progressBar').style.width = '30%';
+            document.getElementById('progressText').textContent = 'Uploading file...';
+            
+            // Disable button
+            document.getElementById('importBtn').disabled = true;
+            
+            // Send to server
+            fetch('/api/contacts/import', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Update progress
+                document.getElementById('progressBar').style.width = '100%';
+                document.getElementById('progressText').textContent = 'Import complete!';
+                
+                // Show results
+                setTimeout(() => {
+                    document.getElementById('progressSection').style.display = 'none';
+                    document.getElementById('resultsSection').style.display = 'block';
+                    
+                    let resultsHtml = `
+                        <p><strong>Imported:</strong> ${data.imported || 0} contacts</p>
+                        <p><strong>Skipped (duplicates):</strong> ${data.skipped || 0}</p>
+                        <p><strong>Errors:</strong> ${data.errors || 0}</p>
+                    `;
+                    
+                    if (data.error_messages && data.error_messages.length > 0) {
+                        resultsHtml += '<p><strong>Error details:</strong></p><ul>';
+                        data.error_messages.forEach(error => {
+                            resultsHtml += `<li>${error}</li>`;
+                        });
+                        resultsHtml += '</ul>';
+                    }
+                    
+                    document.getElementById('importResults').innerHTML = resultsHtml;
+                }, 1000);
+            })
+            .catch(error => {
+                document.getElementById('progressText').textContent = 'Error: ' + error.message;
+                document.getElementById('progressBar').className = 'progress-bar bg-danger';
+            });
+        }
+        
+        // Quick import from Downloads
+        function quickImport() {
+            if (!confirm('This will import contacts from your default Excel file in Downloads. Continue?')) {
+                return;
+            }
+            
+            document.getElementById('progressSection').style.display = 'block';
+            document.getElementById('progressText').textContent = 'Starting quick import...';
+            
+            fetch('/api/contacts/quick-import', {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(`✅ Imported ${data.imported} contacts from ${data.file}`);
+                    window.location.href = '/contact-manager';
+                } else {
+                    alert('❌ Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                alert('❌ Import failed: ' + error.message);
+            })
+            .finally(() => {
+                document.getElementById('progressSection').style.display = 'none';
+            });
+        }
+        
+        // Cancel import
+        function cancelImport() {
+            if (confirm('Cancel import?')) {
+                window.location.href = '/contact-manager';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Task Dashboard - WhatsApp CRM</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .dashboard { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+        .stat-box { background: #f5f5f5; padding: 20px; border-radius: 8px; }
+        .stat-value { font-size: 24px; font-weight: bold; }
+        .task-list { margin-top: 30px; }
+        .task-item { border: 1px solid #ddd; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .task-priority-1 { border-left: 5px solid #e74c3c; }
+        .task-priority-2 { border-left: 5px solid #e67e22; }
+        .task-priority-3 { border-left: 5px solid #f1c40f; }
+        .task-priority-4 { border-left: 5px solid #2ecc71; }
+        .status-pending { color: #f39c12; }
+        .status-running { color: #3498db; }
+        .status-completed { color: #27ae60; }
+        .status-failed { color: #e74c3c; }
+    </style>
+</head>
+<body>
+    <h1>Task Dashboard</h1>
+    
+    <div class="dashboard">
+        <div class="stat-box">
+            <div>Pending Tasks</div>
+            <div class="stat-value" id="pending-count">0</div>
+        </div>
+        <div class="stat-box">
+            <div>Running Tasks</div>
+            <div class="stat-value" id="running-count">0</div>
+        </div>
+        <div class="stat-box">
+            <div>Today's Tasks</div>
+            <div class="stat-value" id="today-count">0</div>
+        </div>
+        <div class="stat-box">
+            <div>Active Workers</div>
+            <div class="stat-value" id="worker-count">0</div>
+        </div>
+    </div>
+    
+    <div class="task-list">
+        <h2>Recent Tasks</h2>
+        <div id="task-list"></div>
+    </div>
+    
+    <script>
+        async function loadDashboard() {
+            const response = await fetch('/api/tasks/statistics');
+            const stats = await response.json();
+            
+            document.getElementById('pending-count').textContent = 
+                stats.status_counts?.pending || 0;
+            document.getElementById('running-count').textContent = 
+                stats.status_counts?.running || 0;
+            document.getElementById('today-count').textContent = 
+                stats.today_count || 0;
+            document.getElementById('worker-count').textContent = 
+                stats.active_workers || 0;
+            
+            // Load recent tasks
+            const tasksRes = await fetch('/api/tasks/recent');
+            const tasks = await tasksRes.json();
+            
+            const taskList = document.getElementById('task-list');
+            taskList.innerHTML = tasks.map(task => `
+                <div class="task-item task-priority-${task.priority}">
+                    <strong>${task.task_type}</strong>
+                    <span class="status-${task.status}">${task.status}</span>
+                    <div>Customer: ${task.customer_id}</div>
+                    <div>Created: ${new Date(task.created_at).toLocaleString()}</div>
+                    ${task.executed_at ? `<div>Executed: ${new Date(task.executed_at).toLocaleString()}</div>` : ''}
+                </div>
+            `).join('');
+        }
+        
+        // Refresh every 10 seconds
+        setInterval(loadDashboard, 10000);
+        loadDashboard();
+    </script>
+</body>
+</html>

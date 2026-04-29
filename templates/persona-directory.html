@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>User Personas Directory</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background: #0a0a0a;
+            color: #f8f9fa;
+            font-family: sans-serif;
+            padding: 40px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: #1a1a1a;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card-img {
+            height: 200px;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .card-role {
+            color: #4361ee;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1 style="font-size: 3rem; margin-bottom: 20px;">Persona Directory</h1>
+    <div class="grid">
+        <div class="card">
+            <div class="card-img"
+                style="background-image: url('https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400')">
+            </div>
+            <div class="card-body">
+                <div class="card-title">Alex Chen</div>
+                <div class="card-role">Product Manager</div>
+                <a href="/persona" style="color: #4361ee">View Profile</a>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

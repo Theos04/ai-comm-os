@@ -1,0 +1,243 @@
+﻿services:
+  zookeeper:
+    image: wurstmeister/zookeeper:latest
+    ports:
+      - "2181:2181"
+    networks:
+      - app-network
+
+  kafka:
+    image: wurstmeister/kafka:latest
+    ports:
+      - "9092:9092"
+    depends_on:
+      - zookeeper
+    environment:
+      KAFKA_ADVERTISED_HOST_NAME: kafka
+      KAFKA_ADVERTISED_PORT: 9092
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_CREATE_TOPICS: "whatsapp.message.received:1:1,refill.requested:1:1,action.required:1:1,refill.processed:1:1,whatsapp_messages:1:1,whatsapp_personas:1:1,whatsapp_leads:1:1,whatsapp_replies:1:1"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
+      KAFKA_BROKER_ID: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - app-network
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    networks:
+      - app-network
+
+  mongodb:
+    image: mongo:latest
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - app-network
+
+  api-gateway:
+    build: ./services/api-gateway
+    ports:
+      - "8000:8000"
+    depends_on:
+      - kafka
+      - redis
+    environment:
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  whatsapp-inbound:
+    build: ./services/whatsapp-inbound
+    ports:
+      - "8001:8000"
+    depends_on:
+      - kafka
+      - redis
+    environment:
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  whatsapp-outbound:
+    build: ./services/whatsapp-outbound
+    depends_on:
+      - kafka
+      - redis
+    environment:
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  agent-orchestrator:
+    build: ./services/agent-orchestrator
+    depends_on:
+      - kafka
+      - redis
+      - mongodb
+    environment:
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - MONGO_URI=mongodb://mongodb:27017/
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./credentials:/app/credentials
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  compliance-audit:
+    build: ./services/compliance-audit
+    depends_on:
+      - kafka
+      - redis
+    environment:
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  pharmacy-integration:
+    build: ./services/pharmacy-integration
+    depends_on:
+      - kafka
+      - redis
+    environment:
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  crm-service:
+    build: ./services/crm-service
+    ports:
+      - "8002:8000"
+    depends_on:
+      - kafka
+      - mongodb
+    environment:
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - MONGO_URI=mongodb://mongodb:27017/
+      - MONGO_DB_NAME=ai_comm_os
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  kafka-test:
+    build: ./services/kafka-test
+    depends_on:
+      - kafka
+      - zookeeper
+    environment:
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    restart: "no"
+    networks:
+      - app-network
+
+  bot-manager:
+    build: ./services/bot-manager
+    ports:
+      - "8003:8000"
+    depends_on:
+      - kafka
+      - redis
+      - mongodb
+      - chrome-ai
+      - chrome-bulky
+    environment:
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - MONGO_URI=mongodb://mongodb:27017/
+      - SERVICE_ACCOUNT_FILE=/app/credentials/google_creds.json
+      - PYTHONUNBUFFERED=1
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./credentials:/app/credentials
+      - C:\Users\mailt\Downloads\pcmc-status.txt:/app/data/pcmc-status.txt
+      - C:\Users\mailt\Downloads\bot_control.json:/app/data/bot_control.json
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  chrome-ai:
+    image: seleniarm/standalone-chromium:latest
+    ports:
+      - "9222:9222"
+      - "4444:4444"
+    shm_size: 2gb
+    environment:
+      - START_XVFB=false
+    networks:
+      - app-network
+
+  chrome-bulky:
+    image: seleniarm/standalone-chromium:latest
+    ports:
+      - "9240:9240"
+      - "4445:4444"
+    shm_size: 2gb
+    environment:
+      - START_XVFB=false
+    networks:
+      - app-network
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5000:5000"
+    depends_on:
+      - api-gateway
+      - whatsapp-inbound
+      - crm-service
+      - bot-manager
+    environment:
+      - API_GATEWAY_URL=http://api-gateway:8000
+      - WHATSAPP_INBOUND_URL=http://whatsapp-inbound:8000
+      - CRM_SERVICE_URL=http://crm-service:8000
+      - BOT_MANAGER_URL=http://bot-manager:8000
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./templates:/app/templates
+    restart: unless-stopped
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  mongodb_data:

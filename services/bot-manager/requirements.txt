@@ -1,0 +1,15 @@
+fastapi
+uvicorn
+aiokafka
+redis
+selenium
+pymongo
+python-dotenv
+pandas
+openpyxl
+gspread
+google-auth
+google-auth-oauthlib
+google-auth-httplib2
+playwright
+webdriver-manager

@@ -1,0 +1,60 @@
+event: refill.requested
+version: 1.0.0
+description: Patient requests a prescription refill
+
+schema:
+  request_id:
+    type: string
+    required: true
+  
+  patient_id:
+    type: string
+    required: true
+  
+  patient_phone:
+    type: string
+    required: true
+  
+  prescription_id:
+    type: string
+    required: false
+  
+  medication_name:
+    type: string
+    required: true
+  
+  dosage:
+    type: string
+    required: true
+  
+  pharmacy_id:
+    type: string
+    required: true
+  
+  refill_number:
+    type: integer
+    required: false
+  
+  source_channel:
+    type: string
+    enum: [whatsapp, call, sms, web]
+    required: true
+  
+  original_message_id:
+    type: string
+    required: true
+  
+  timestamp:
+    type: datetime
+    required: true
+
+examples:
+  - request_id: "ref_123456"
+    patient_id: "pat_789"
+    patient_phone: "1234567890"
+    medication_name: "Lisinopril"
+    dosage: "10mg"
+    pharmacy_id: "pharm_456"
+    source_channel: "whatsapp"
+    original_message_id: "wamid.123456789"
+    timestamp: "2024-01-20T10:30:00Z"

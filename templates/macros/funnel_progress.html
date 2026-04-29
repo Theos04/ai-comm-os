@@ -1,0 +1,164 @@
+{# templates/macros/funnel_progress.html #}
+{% macro funnel_3d_progress(data, size='large', container_id='progress-container') %}
+{# 
+    Funnel 3D Progress Bar Macro
+    Parameters:
+        - data: Dict with 'total', 'whatsapp', 'call', 'completed' values
+        - size: 'small', 'medium', 'large'
+        - container_id: ID for the container element
+#}
+{% set percentages = {
+    'whatsapp': ((data.whatsapp / data.total) * 100) if data.total > 0 else 0,
+    'call': ((data.call / data.whatsapp) * 100) if data.whatsapp > 0 else 0,
+    'completed': ((data.completed / data.call) * 100) if data.call > 0 else 0,
+    'total': ((data.completed / data.total) * 100) if data.total > 0 else 0
+} %}
+
+{% set size_multiplier = {
+    'small': {'container_height': '80px', 'face_height': '20px'},
+    'medium': {'container_height': '100px', 'face_height': '25px'},
+    'large': {'container_height': '120px', 'face_height': '30px'}
+}[size] %}
+
+<div class="progress-3d-container" id="{{ container_id }}" style="height: {{ size_multiplier.container_height }};">
+    <div class="progress-3d-bar">
+        <!-- Top Face -->
+        <div class="progress-face top">
+            <div class="progress-fill top" style="width: {{ percentages.total }}%;"></div>
+        </div>
+        <!-- Front Face -->
+        <div class="progress-face front">
+            <div class="progress-fill front" style="width: {{ percentages.call }}%;"></div>
+        </div>
+        <!-- Side Face -->
+        <div class="progress-face side">
+            <div class="progress-fill side" style="width: {{ percentages.completed }}%;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Animation for the progress bar
+document.addEventListener('DOMContentLoaded', function() {
+    const container = document.getElementById('{{ container_id }}');
+    if (container) {
+        setTimeout(() => {
+            const fills = container.querySelectorAll('.progress-fill');
+            fills.forEach(fill => {
+                const currentWidth = fill.style.width;
+                fill.style.width = '0%';
+                setTimeout(() => {
+                    fill.style.transition = 'width 1.5s cubic-bezier(0.34, 1.56, 0.64, 1)';
+                    fill.style.width = currentWidth;
+                }, 100);
+            });
+        }, 500);
+    }
+});
+</script>
+{% endmacro %}
+
+{% macro funnel_step_card(step_data, step_type, step_id='step-1') %}
+{# 
+    Funnel Step Card Macro
+    Parameters:
+        - step_data: Dict with 'title', 'count', 'total', 'description'
+        - step_type: 'whatsapp', 'call', 'completed'
+        - step_id: Unique ID for the step
+#}
+{% set percentage = ((step_data.count / step_data.total) * 100) if step_data.total > 0 else 0 %}
+{% set step_classes = {
+    'whatsapp': {'card_class': 'step-whatsapp', 'icon_class': 'icon-whatsapp', 'progress_color': 'var(--whatsapp-green)'},
+    'call': {'card_class': 'step-call', 'icon_class': 'icon-call', 'progress_color': 'var(--call-blue)'},
+    'completed': {'card_class': 'step-completed', 'icon_class': 'icon-completed', 'progress_color': 'var(--completed)'}
+}[step_type] %}
+
+{% set icons = {
+    'whatsapp': 'fab fa-whatsapp',
+    'call': 'fas fa-phone-alt',
+    'completed': 'fas fa-check-circle'
+}[step_type] %}
+
+<div class="funnel-step {{ step_classes.card_class }}" id="{{ step_id }}">
+    <div class="d-flex align-items-center">
+        <div class="step-icon {{ step_classes.icon_class }} me-3">
+            <i class="{{ icons }}"></i>
+        </div>
+        <div class="flex-grow-1">
+            <h5 class="mb-1">{{ step_data.title }}</h5>
+            <p class="text-muted mb-2">{{ step_data.description }}</p>
+            <div class="progress" style="height: 8px;">
+                <div class="progress-bar" 
+                     style="width: {{ percentage }}%; background-color: {{ step_classes.progress_color }};"
+                     id="{{ step_id }}-bar"></div>
+            </div>
+            <div class="d-flex justify-content-between mt-2">
+                <small><span id="{{ step_id }}-count">{{ step_data.count|int }}</span> contacts</small>
+                <small><span id="{{ step_id }}-percent">{{ percentage|round(1) }}%</span> completed</small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endmacro %}
+
+{% macro stat_card(title, value, type='whatsapp', subtext='', growth=0, card_id='stat-1') %}
+{# 
+    Stat Card Macro
+    Parameters:
+        - title: Card title
+        - value: Main value
+        - type: 'whatsapp', 'call', 'conversion'
+        - subtext: Additional text
+        - growth: Growth percentage
+        - card_id: Unique ID for the card
+#}
+{% set color_classes = {
+    'whatsapp': 'stat-whatsapp',
+    'call': 'stat-call',
+    'conversion': 'stat-conversion'
+}[type] %}
+
+<div class="stat-card" id="{{ card_id }}">
+    <div class="stat-number {{ color_classes }}" id="{{ card_id }}-value">{{ value }}</div>
+    <div class="text-muted">{{ title }}</div>
+    {% if growth > 0 %}
+    <small class="text-success">
+        <i class="fas fa-arrow-up me-1"></i>{{ growth }}% this week
+    </small>
+    {% endif %}
+    {% if subtext %}
+    <small class="text-muted" id="{{ card_id }}-subtext">{{ subtext }}</small>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro timeline_item(activity, item_id='timeline-item') %}
+{# 
+    Timeline Item Macro
+    Parameters:
+        - activity: Dict with 'type', 'title', 'description', 'time'
+        - item_id: Unique ID for the item
+#}
+{% set badge_classes = {
+    'whatsapp': 'bg-success',
+    'call': 'bg-primary',
+    'completed': 'bg-success'
+}[activity.type] %}
+
+<div class="timeline-item timeline-{{ activity.type }}" id="{{ item_id }}">
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h6 class="mb-1">{{ activity.title }}</h6>
+                    <p class="text-muted small mb-1">{{ activity.description }}</p>
+                </div>
+                <small class="text-muted">{{ activity.time }}</small>
+            </div>
+            <span class="badge {{ badge_classes }}">
+                {{ activity.type|title }}
+            </span>
+        </div>
+    </div>
+</div>
+{% endmacro %}

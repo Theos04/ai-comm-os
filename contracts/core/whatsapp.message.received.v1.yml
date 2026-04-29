@@ -1,0 +1,53 @@
+event: whatsapp.message.received
+version: 1.0.0
+description: Triggered when a WhatsApp message is received
+
+schema:
+  message_id:
+    type: string
+    required: true
+    description: Unique message identifier
+  
+  sender_id:
+    type: string
+    required: true
+    description: WhatsApp phone number of sender
+  
+  receiver_id:
+    type: string
+    required: true
+    description: Your WhatsApp business number
+  
+  message_type:
+    type: string
+    required: true
+    enum: [text, image, audio, video, document]
+  
+  content:
+    type: string
+    required: false
+    description: Text content if message_type is text
+  
+  media_url:
+    type: string
+    required: false
+    description: URL to media if applicable
+  
+  timestamp:
+    type: datetime
+    required: true
+  
+  metadata:
+    type: object
+    required: false
+    properties:
+      source: string
+      user_agent: string
+
+examples:
+  - message_id: "wamid.123456789"
+    sender_id: "1234567890"
+    receiver_id: "0987654321"
+    message_type: "text"
+    content: "I need a refill on my Lisinopril"
+    timestamp: "2024-01-20T10:30:00Z"

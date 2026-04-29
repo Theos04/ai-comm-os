@@ -1,0 +1,6 @@
+﻿aiokafka==0.7.2
+redis==5.0.1
+pydantic==2.4.2
+python-dotenv==1.0.0
+cryptography==41.0.7
+kafka-python==2.0.2
